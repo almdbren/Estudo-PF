@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Estudos PF — Central de Estudos</title>
+  <title>Estudos PF — Breno e Tadeu</title>
   <style>
     :root {
       --bg-main: #0f141c;
@@ -13,6 +13,7 @@
       --border: #2a364b;
       --accent: #38bdf8;
       --accent-soft: rgba(56, 189, 248, 0.14);
+      --yellow: #facc15;
       --blue: #3b82f6;
       --blue-soft: rgba(59, 130, 246, 0.16);
       --emerald: #10b981;
@@ -69,6 +70,14 @@
     .brand h1 {
       font-size: 1.2rem;
       font-weight: 700;
+    }
+
+    .header-center {
+      color: var(--yellow);
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      text-align: center;
     }
 
     .header-actions {
@@ -129,11 +138,6 @@
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: var(--accent);
-    }
-
-    .section-header span {
-      font-size: 0.85rem;
-      color: var(--text-secondary);
     }
 
     .blocks-grid {
@@ -479,6 +483,15 @@
     }
 
     @media (max-width: 820px) {
+      header {
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .header-center {
+        order: 3;
+        width: 100%;
+        font-size: 1.25rem;
+      }
       .study-workspace.active {
         flex-direction: column;
       }
@@ -501,6 +514,9 @@
       <span class="badge-pf">PF • ESTUDOS</span>
       <h1>Estudos PF</h1>
     </div>
+
+    <div class="header-center">Breno e Tadeu</div>
+
     <div class="header-actions">
       <div class="progress-pill">Progresso Geral: <strong id="global-progress">0%</strong></div>
       <button class="btn-home" id="btn-back-home" onclick="showHome()">← Todas as Matérias</button>
@@ -510,13 +526,11 @@
   <main class="home-container" id="home-view">
     <div class="section-header">
       <h2>Matérias em Foco</h2>
-      <span>Assuntos organizados conforme o seu avanço nos estudos</span>
     </div>
     <div class="blocks-grid" id="priority-grid"></div>
 
     <div class="section-header">
       <h2>Direitos e Legislação</h2>
-      <span>Próximas etapas conforme você for estudando</span>
     </div>
     <div class="blocks-grid" id="secondary-grid"></div>
   </main>
@@ -537,10 +551,6 @@
   </section>
 
   <script>
-    /**
-     * Os assuntos entram aqui conforme você for estudando e mandando os PDFs/detalhes.
-     * O primeiro item de cada lista fica no topo para facilitar a sua ordem de estudo.
-     */
     const ESTUDOS_PF = [
       {
         id: "informatica",
