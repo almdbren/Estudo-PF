@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Missão PF — Agente de Polícia Federal</title>
+  <style>
+    :root {
+      --bg-main: #0b0f17;
+      --bg-card: #131a26;
+      --bg-card-hover: #1a2333;
+      --bg-sidebar: #0f1520;
+      --border: #232f44;
+      --accent: #eab308; /* Dourado distintivo PF */
+      --accent-soft: rgba(234, 179, 8, 0.14);
+      --blue: #3b82f6;
+      --blue-soft: rgba(59, 130, 246, 0.15);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.15);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Cabeçalho */
+    header {
+      background: #0d131d;
+      border-bottom: 1px solid var(--border);
+      padding: 16px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .badge-pf {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(234, 179, 8, 0.4);
+      font-weight: 800;
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 6px;
+      letter-spacing: 0.08em;
+    }
+
+    .brand h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-home {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      transition: 0.2s;
+      display: none;
+    }
+
+    .btn-home:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .progress-pill {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .progress-pill strong {
+      color: var(--accent);
+    }
+
+    /* Tela Inicial: Grade de Blocos */
+    .home-container {
+      max-width: 1180px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 36px 24px 60px;
+    }
+
+    .section-header {
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .section-header h2 {
+      font-size: 1.05rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-header span {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .blocks-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px;
+      margin-bottom: 42px;
+    }
+
+    .subject-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .subject-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+      background: var(--bg-card-hover);
+    }
+
+    .subject-card.priority {
+      border-left: 4px solid var(--accent);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 14px;
+    }
+
+    .card-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-secondary);
+    }
+
+    .priority .card-tag {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .card-weight {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .subject-card h3 {
+      font-size: 1.18rem;
+      margin-bottom: 8px;
+      color: var(--text-primary);
+    }
+
+    .subject-card p {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+      margin-bottom: 18px;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      border-top: 1px solid rgba(255,255,255,0.06);
+      padding-top: 12px;
+    }
+
+    .mini-bar {
+      width: 90px;
+      height: 6px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .mini-bar-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    /* Tela de Estudo: Janela na Esquerda + Detalhes */
+    .study-workspace {
+      display: none;
+      flex: 1;
+      min-height: calc(100vh - 65px);
+    }
+
+    .study-workspace.active {
+      display: flex;
+    }
+
+    /* Janela na Esquerda */
+    .left-drawer {
+      width: 390px;
+      max-width: 100%;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 65px);
+      position: sticky;
+      top: 65px;
+    }
+
+    .drawer-header {
+      padding: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .drawer-header select {
+      width: 100%;
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+
+    .drawer-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .topics-list {
+      overflow-y: auto;
+      flex: 1;
+      padding: 12px;
+    }
+
+    .topic-item {
+      padding: 13px 14px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: 0.15s;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .topic-item:hover {
+      background: var(--bg-card);
+      border-color: var(--border);
+    }
+
+    .topic-item.selected {
+      background: var(--bg-card-hover);
+      border-color: var(--accent);
+    }
+
+    .topic-check {
+      margin-top: 3px;
+      accent-color: var(--accent);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .topic-info {
+      flex: 1;
+    }
+
+    .topic-title {
+      font-size: 0.9rem;
+      line-height: 1.4;
+      color: var(--text-primary);
+      display: block;
+    }
+
+    .topic-item.done .topic-title {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .topic-badges {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .mini-pill {
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    .pill-pdf-ready { background: var(--blue-soft); color: #60a5fa; }
+    .pill-note-ready { background: var(--emerald-soft); color: #34d399; }
+    .pill-empty { background: rgba(255,255,255,0.05); color: var(--text-muted); }
+
+    /* Painel Direito: Materiais do Assunto */
+    .content-viewer {
+      flex: 1;
+      padding: 32px 40px;
+      max-width: 900px;
+    }
+
+    .topic-detail-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+    }
+
+    .detail-breadcrumb {
+      font-size: 0.8rem;
+      color: var(--accent);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+
+    .detail-title {
+      font-size: 1.45rem;
+      line-height: 1.35;
+      margin-bottom: 24px;
+    }
+
+    .materials-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px;
+      margin-bottom: 26px;
+    }
+
+    .material-box {
+      background: #0e1420;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .material-box h4 {
+      font-size: 1.05rem;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .material-box p {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .btn-material {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      text-decoration: none;
+      transition: 0.2s;
+      cursor: pointer;
+      border: none;
+    }
+
+    .btn-pdf {
+      background: var(--blue);
+      color: white;
+    }
+
+    .btn-pdf:hover { background: #2563eb; }
+
+    .btn-notebook {
+      background: var(--emerald);
+      color: #052e16;
+    }
+
+    .btn-notebook:hover { background: #059669; color: white; }
+
+    .btn-disabled {
+      background: #1e293b;
+      color: var(--text-muted);
+      cursor: not-allowed;
+    }
+
+    .notes-area {
+      border-top: 1px solid var(--border);
+      padding-top: 20px;
+    }
+
+    .notes-area label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .notes-area textarea {
+      width: 100%;
+      min-height: 110px;
+      background: #0b0f17;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      resize: vertical;
+    }
+
+    .notes-area textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    @media (max-width: 820px) {
+      .study-workspace.active {
+        flex-direction: column;
+      }
+      .left-drawer {
+        width: 100%;
+        height: auto;
+        max-height: 45vh;
+        position: static;
+      }
+      .content-viewer {
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span class="badge-pf">PF • AGENTE</span>
+      <h1>Central de Estudos — Edital Verticalizado</h1>
+    </div>
+    <div class="header-actions">
+      <div class="progress-pill">Progresso Geral: <strong id="global-progress">0%</strong></div>
+      <button class="btn-home" id="btn-back-home" onclick="showHome()">← Todas as Matérias</button>
+    </div>
+  </header>
+
+  <!-- TELA 1: BLOCOS DAS MATÉRIAS -->
+  <main class="home-container" id="home-view">
+    <div class="section-header">
+      <h2>Foco Atual — Ciclo 1 (Maior Peso & Base)</h2>
+      <span>Clique em um bloco para abrir os assuntos na esquerda</span>
+    </div>
+    <div class="blocks-grid" id="priority-grid"></div>
+
+    <div class="section-header">
+      <h2>Ciclo 2 — Direitos e Legislação Especial</h2>
+      <span>Próxima etapa do edital de Agente da PF</span>
+    </div>
+    <div class="blocks-grid" id="secondary-grid"></div>
+  </main>
+
+  <!-- TELA 2: JANELA NA ESQUERDA (ASSUNTOS) + MATERIAIS (PDF BRUTO E CADERNO DIGITAL) -->
+  <section class="study-workspace" id="study-view">
+    <aside class="left-drawer">
+      <div class="drawer-header">
+        <select id="subject-switcher" onchange="selectSubject(this.value)"></select>
+        <div class="drawer-meta">
+          <span id="drawer-count">0 assuntos</span>
+          <span id="drawer-done">0 concluídos</span>
+        </div>
+      </div>
+      <div class="topics-list" id="topics-list"></div>
+    </aside>
+
+    <div class="content-viewer" id="content-viewer">
+      <!-- Preenchido dinamicamente ao clicar no assunto -->
+    </div>
+  </section>
+
+  <script>
+    /**
+     * ============================================================================
+     * BANCO DE MATÉRIAS E ASSUNTOS (EDITAL AGENTE PF - CEBRASPE)
+     * ----------------------------------------------------------------------------
+     * COMO ADICIONAR SEUS LINKS DEPOIS:
+     * Em cada assunto abaixo, basta colar o link entre as aspas de:
+     *   pdfBruto: "https://link-do-seu-pdf.com"
+     *   cadernoDigital: "https://link-do-seu-caderno.com"
+     * Enquanto estiver vazio (""), o botão aparece como "Em breve".
+     * ============================================================================
+     */
+    const EDITAL_PF = [
+      {
+        id: "informatica",
+        nome: "Informática",
+        prioridade: true,
+        peso: "Bloco II • 36 itens",
+        descricao: "Maior peso da prova de Agente: redes, segurança, banco de dados, Python, R e cloud.",
+        assuntos: [
+          { titulo: "1. Conceito de internet e intranet; tecnologias, ferramentas e aplicativos associados", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "2. Redes de computadores: conceitos, classificação, topologias, protocolos (TCP/IP, OSI) e equipamentos", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "3. Segurança da informação: princípios, malwares, ataques, firewall, criptografia e certificação digital", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "4. Sistemas operacionais: fundamentos de Windows e Linux (comandos básicos e estrutura de diretórios)", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "5. Banco de dados: conceitos básicos, modelagem relacional, chaves, SQL e NoSQL", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "6. Programação e estruturas de dados: noções de Python e R", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "7. Inteligência Artificial, Aprendizado de Máquina, Big Data e Mineração de Dados", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "8. Computação em nuvem (Cloud Computing): modelos IaaS, PaaS, SaaS e tipos de nuvem", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "9. APIs, metadados de arquivos e teoria da informação", pdfBruto: "", cadernoDigital: "" }
+        ]
+      },
+      {
+        id: "contabilidade",
+        nome: "Contabilidade Geral",
+        prioridade: true,
+        peso: "Bloco III • 24 itens",
+        descricao: "Segundo maior peso específico: patrimônio, lançamentos, balanço, DRE e CPCs.",
+        assuntos: [
+          { titulo: "1. Conceito, objeto, finalidade, usuários e princípios contábeis (Estrutura Conceitual - CPC 00)", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "2. Patrimônio: componentes patrimoniais (Ativo, Passivo e Patrimônio Líquido) e equação patrimonial", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "3. Fatos contábeis e respectivas variações patrimoniais (permutativos, modificativos e mistos)", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "4. Contas: conceito, débito, crédito, saldo, plano de contas e teoria das contas", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "5. Escrituração contábil: métodos das partidas dobradas, livros obrigatórios, lançamentos e retificações", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "6. Balancete de verificação e apuração do resultado do exercício (ARE)", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "7. Balanço Patrimonial (BP): estrutura, grupos de contas e critérios de avaliação (Lei nº 6.404/76)", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "8. Demonstração do Resultado do Exercício (DRE) e demais demonstrações financeiras (DFC, DVA, DMPL)", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "9. Operações com mercadorias, estoques (PEPS, UEPS, Média), depreciação, amortização e provisões", pdfBruto: "", cadernoDigital: "" }
+        ]
+      },
+      {
+        id: "portugues",
+        nome: "Língua Portuguesa",
+        prioridade: true,
+        peso: "Bloco I • Peso alto",
+        descricao: "Compreensão textual, gramática normativa, reescrita de frases e redação oficial.",
+        assuntos: [
+          { titulo: "1. Compreensão e interpretação de textos de gêneros variados", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "2. Reconhecimento de tipos e gêneros textuais", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "3. Domínio da ortografia oficial e acentuação gráfica", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "4. Mecanismos de coesão textual (referenciação, substituição, repetição e conectores)", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "5. Emprego de tempos e modos verbais; vozes verbais", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "6. Domínio da estrutura morfossintática do período (classes de palavras, coordenação e subordinação)", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "7. Emprego dos sinais de pontuação", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "8. Concordância verbal e nominal", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "9. Regência verbal e nominal; emprego do sinal indicativo de crase", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "10. Colocação dos pronomes átonos", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "11. Reescrita de frases e parágrafos do texto (significação, substituição e paralelismo)", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "12. Correspondência oficial (Manual de Redação da Presidência da República)", pdfBruto: "", cadernoDigital: "" }
+        ]
+      },
+      {
+        id: "rlm",
+        nome: "Raciocínio Lógico",
+        prioridade: true,
+        peso: "Bloco I • Exatas",
+        descricao: "Estruturas lógicas, tabelas-verdade, equivalências, conjuntos e combinatória.",
+        assuntos: [
+          { titulo: "1. Estruturas lógicas e lógica de argumentação (analogias, inferências, deduções e conclusões)", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "2. Lógica sentencial (proposicional): proposições simples e compostas, tabelas-verdade, equivalências e Leis de De Morgan", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "3. Lógica de primeira ordem (quantificadores universal e existencial e negações)", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "4. Princípios de contagem e probabilidade", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "5. Operações com conjuntos", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "6. Raciocínio lógico envolvendo problemas aritméticos, geométricos e matriciais", pdfBruto: "", cadernoDigital: "" }
+        ]
+      },
+      {
+        id: "estatistica",
+        nome: "Estatística",
+        prioridade: true,
+        peso: "Bloco I • Diferencial",
+        descricao: "Estatística descritiva, variáveis aleatórias, distribuições e inferência estatística.",
+        assuntos: [
+          { titulo: "1. Estatística descritiva e análise exploratória de dados: gráficos, tabelas, medidas de posição e dispersão", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "2. Probabilidade: definições básicas, probabilidade condicional, independência e Teorema de Bayes", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "3. Variáveis aleatórias discretas e contínuas; função de probabilidade e função densidade", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "4. Principais distribuições de probabilidade (Bernoulli, Binomial, Poisson, Normal, t-Student, Qui-quadrado)", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "5. Amostragem: técnicas de amostragem probabilística e não probabilística", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "6. Inferência estatística: estimação pontual e intervalar (intervalos de confiança)", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "7. Testes de hipóteses para médias e proporções", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "8. Análise de regressão linear simples e correlação", pdfBruto: "", cadernoDigital: "" }
+        ]
+      },
+      {
+        id: "constitucional",
+        nome: "Direito Constitucional",
+        prioridade: false,
+        peso: "Bloco I • Ciclo 2",
+        descricao: "Direitos fundamentais, organização do Estado, Segurança Pública (Art. 144) e Poder Executivo.",
+        assuntos: [
+          { titulo: "1. Direitos e garantias fundamentais: direitos e deveres individuais e coletivos, sociais, nacionalidade e direitos políticos", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "2. Organização político-administrativa do Estado: União, Estados, DF, Municípios e Territórios", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "3. Administração Pública: disposições gerais e servidores públicos", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "4. Poder Executivo: atribuições e responsabilidades do Presidente da República", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "5. Defesa do Estado e das instituições democráticas: Segurança Pública e Polícia Federal (Art. 144 da CF/88)", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "6. Ordem social: meio ambiente, índios e comunicação social", pdfBruto: "", cadernoDigital: "" }
+        ]
+      },
+      {
+        id: "administrativo",
+        nome: "Direito Administrativo",
+        prioridade: false,
+        peso: "Bloco I • Ciclo 2",
+        descricao: "Atos, poderes, organização administrativa, agentes públicos, licitações e improbidade.",
+        assuntos: [
+          { titulo: "1. Estado, governo e administração pública; regime jurídico-administrativo e princípios", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "2. Organização administrativa: administração direta e indireta, autarquias, fundações, empresas públicas e SEM", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "3. Agentes públicos: Lei nº 8.112/1990 (provimento, vacância, direitos, deveres e regime disciplinar)", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "4. Poderes administrativos: hierárquico, disciplinar, regulamentar e poder de polícia", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "5. Ato administrativo: conceito, requisitos, atributos, classificação, espécies e extinção", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "6. Controle e responsabilização da administração; responsabilidade civil do Estado", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "7. Licitações e contratos administrativos (Lei nº 14.133/2021) e Improbidade Administrativa (Lei nº 8.429/1992)", pdfBruto: "", cadernoDigital: "" }
+        ]
+      },
+      {
+        id: "penal",
+        nome: "Direito Penal",
+        prioridade: false,
+        peso: "Bloco I • Ciclo 2",
+        descricao: "Teoria do crime, aplicação da lei penal, crimes contra a pessoa, patrimônio e Administração Pública.",
+        assuntos: [
+          { titulo: "1. Aplicação da lei penal: princípios, lei penal no tempo e no espaço", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "2. Fato típico e seus elementos; crime consumado e tentado; culpabilidade e ilicitude", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "3. Imputabilidade penal, concurso de pessoas e concurso de crimes", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "4. Crimes contra a pessoa e crimes contra o patrimônio", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "5. Crimes contra a fé pública e crimes contra a Administração Pública", pdfBruto: "", cadernoDigital: "" }
+        ]
+      },
+      {
+        id: "processual-penal",
+        nome: "Direito Processual Penal",
+        prioridade: false,
+        peso: "Bloco I • Ciclo 2",
+        descricao: "Inquérito policial, provas, busca e apreensão, prisão em flagrante, preventiva e temporária.",
+        assuntos: [
+          { titulo: "1. Inquérito policial: histórico, natureza, conceito, finalidade, características e tramitação", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "2. Ação penal: espécies e condições", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "3. Prova: disposições gerais, exame de corpo de delito, interrogatório, testemunhas, busca e apreensão", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "4. Prisão e liberdade provisória: prisão em flagrante, prisão preventiva e prisão temporária (Lei nº 7.960/1989)", pdfBruto: "", cadernoDigital: "" }
+        ]
+      },
+      {
+        id: "legislacao-dh",
+        nome: "Legislação Especial & Direitos Humanos",
+        prioridade: false,
+        peso: "Bloco I • Ciclo 2",
+        descricao: "Drogas, Organização Criminosa, Lavagem de Dinheiro, Desarmamento, Abuso de Autoridade e DH.",
+        assuntos: [
+          { titulo: "1. Lei de Drogas (Lei nº 11.343/2006) e Lei de Organizações Criminosas (Lei nº 12.850/2013)", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "2. Lavagem de Capitais (Lei nº 9.613/1998) e Interceptação Telefônica (Lei nº 9.296/1996)", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "3. Estatuto do Desarmamento (Lei nº 10.826/2003) e Abuso de Autoridade (Lei nº 13.869/2019)", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "4. Crimes Hediondos (Lei nº 8.072/1990), Estatuto do Índio e Estatuto da Criança e do Adolescente", pdfBruto: "", cadernoDigital: "" },
+          { titulo: "5. Direitos Humanos na CF/88, Declaração Universal dos Direitos Humanos e Pacto de San José da Costa Rica", pdfBruto: "", cadernoDigital: "" }
+        ]
+      }
+    ];
+
+    // Estado salvo no navegador (progresso e anotações rápidas)
+    const STORAGE_KEY = "pf_agente_estudos_v1";
+    let userState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+      completed: {}, // { "informatica-0": true }
+      notes: {}      // { "informatica-0": "Revisar comando chmod..." }
+    };
+
+    let currentSubjectId = null;
+    let currentTopicIndex = 0;
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(userState));
+      updateGlobalProgress();
+    }
+
+    function updateGlobalProgress() {
+      let total = 0;
+      let done = 0;
+      EDITAL_PF.forEach(sub => {
+        sub.assuntos.forEach((_, idx) => {
+          total++;
+          if (userState.completed[`${sub.id}-${idx}`]) done++;
+        });
+      });
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      document.getElementById("global-progress").textContent = `${pct}% (${done}/${total})`;
+    }
+
+    function renderHome() {
+      const priorityGrid = document.getElementById("priority-grid");
+      const secondaryGrid = document.getElementById("secondary-grid");
+      priorityGrid.innerHTML = "";
+      secondaryGrid.innerHTML = "";
+
+      EDITAL_PF.forEach(sub => {
+        const total = sub.assuntos.length;
+        const done = sub.assuntos.filter((_, i) => userState.completed[`${sub.id}-${i}`]).length;
+        const pct = total ? Math.round((done / total) * 100) : 0;
+
+        const card = document.createElement("div");
+        card.className = `subject-card ${sub.prioridade ? "priority" : ""}`;
+        card.onclick = () => openSubject(sub.id);
+
+        card.innerHTML = `
+          <div>
+            <div class="card-top">
+              <span class="card-tag">${sub.prioridade ? "Estudando Agora" : "Próxima Fase"}</span>
+              <span class="card-weight">${sub.peso}</span>
+            </div>
+            <h3>${sub.nome}</h3>
+            <p>${sub.descricao}</p>
+          </div>
+          <div class="card-footer">
+            <span>${done}/${total} assuntos</span>
+            <div class="mini-bar">
+              <div class="mini-bar-fill" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+
+        if (sub.prioridade) {
+          priorityGrid.appendChild(card);
+        } else {
+          secondaryGrid.appendChild(card);
+        }
+      });
+
+      // Popular dropdown da tela de estudos
+      const switcher = document.getElementById("subject-switcher");
+      switcher.innerHTML = EDITAL_PF.map(s => `<option value="${s.id}">${s.nome}</option>`).join("");
+    }
+
+    function showHome() {
+      document.getElementById("home-view").style.display = "block";
+      document.getElementById("study-view").classList.remove("active");
+      document.getElementById("btn-back-home").style.display = "none";
+      renderHome();
+    }
+
+    function openSubject(subjectId) {
+      currentSubjectId = subjectId;
+      currentTopicIndex = 0;
+
+      document.getElementById("home-view").style.display = "none";
+      document.getElementById("study-view").classList.add("active");
+      document.getElementById("btn-back-home").style.display = "inline-block";
+      document.getElementById("subject-switcher").value = subjectId;
+
+      renderTopicsDrawer();
+      renderTopicDetail();
+    }
+
+    function selectSubject(subjectId) {
+      openSubject(subjectId);
+    }
+
+    function renderTopicsDrawer() {
+      const subject = EDITAL_PF.find(s => s.id === currentSubjectId);
+      const listEl = document.getElementById("topics-list");
+      listEl.innerHTML = "";
+
+      let doneCount = 0;
+
+      subject.assuntos.forEach((topic, idx) => {
+        const key = `${subject.id}-${idx}`;
+        const isDone = !!userState.completed[key];
+        if (isDone) doneCount++;
+
+        const item = document.createElement("div");
+        item.className = `topic-item ${idx === currentTopicIndex ? "selected" : ""} ${isDone ? "done" : ""}`;
+        item.onclick = (e) => {
+          if (e.target.type === "checkbox") return;
+          currentTopicIndex = idx;
+          renderTopicsDrawer();
+          renderTopicDetail();
+        };
+
+        const hasPdf = topic.pdfBruto && topic.pdfBruto.trim() !== "";
+        const hasNote = topic.cadernoDigital && topic.cadernoDigital.trim() !== "";
+
+        item.innerHTML = `
+          <input type="checkbox" class="topic-check" ${isDone ? "checked" : ""} onchange="toggleDone('${key}')" title="Marcar assunto como estudado" />
+          <div class="topic-info">
+            <span class="topic-title">${topic.titulo}</span>
+            <div class="topic-badges">
+              <span class="mini-pill ${hasPdf ? "pill-pdf-ready" : "pill-empty"}">
+                ${hasPdf ? "PDF Bruto ✓" : "Sem PDF"}
+              </span>
+              <span class="mini-pill ${hasNote ? "pill-note-ready" : "pill-empty"}">
+                ${hasNote ? "Caderno ✓" : "Sem Caderno"}
+              </span>
+            </div>
+          </div>
+        `;
+        listEl.appendChild(item);
+      });
+
+      document.getElementById("drawer-count").textContent = `${subject.assuntos.length} assuntos`;
+      document.getElementById("drawer-done").textContent = `${doneCount} concluídos`;
+    }
+
+    function toggleDone(key) {
+      userState.completed[key] = !userState.completed[key];
+      saveState();
+      renderTopicsDrawer();
+    }
+
+    function renderTopicDetail() {
+      const subject = EDITAL_PF.find(s => s.id === currentSubjectId);
+      const topic = subject.assuntos[currentTopicIndex];
+      const key = `${subject.id}-${currentTopicIndex}`;
+
+      const hasPdf = topic.pdfBruto && topic.pdfBruto.trim() !== "";
+      const hasNote = topic.cadernoDigital && topic.cadernoDigital.trim() !== "";
+      const savedNote = userState.notes[key] || "";
+
+      const viewer = document.getElementById("content-viewer");
+      viewer.innerHTML = `
+        <div class="topic-detail-card">
+          <div class="detail-breadcrumb">${subject.nome} • ${subject.peso}</div>
+          <h2 class="detail-title">${topic.titulo}</h2>
+
+          <div class="materials-grid">
+            <div class="material-box">
+              <div>
+                <h4>📄 PDF Bruto (Teoria Completa)</h4>
+                <p>Material completo dos professores para leitura aprofundada e base teórica.</p>
+              </div>
+              ${
+                hasPdf
+                  ? `<a href="${topic.pdfBruto}" target="_blank" rel="noopener" class="btn-material btn-pdf">Abrir PDF Bruto ↗</a>`
+                  : `<button class="btn-material btn-disabled" disabled>PDF ainda não anexado</button>`
+              }
+            </div>
+
+            <div class="material-box">
+              <div>
+                <h4>📒 Caderno Digital (Resumo)</h4>
+                <p>Seu resumo esquematizado para revisão rápida antes das baterias de questões.</p>
+              </div>
+              ${
+                hasNote
+                  ? `<a href="${topic.cadernoDigital}" target="_blank" rel="noopener" class="btn-material btn-notebook">Abrir Caderno Digital ↗</a>`
+                  : `<button class="btn-material btn-disabled" disabled>Caderno ainda não anexado</button>`
+              }
+            </div>
+          </div>
+
+          <div class="notes-area">
+            <label for="quick-note">Anotações rápidas / Lembretes deste assunto (salvo automaticamente neste navegador):</label>
+            <textarea id="quick-note" placeholder="Ex: Focar nas pegadinhas da Cebraspe sobre esse tópico, revisar questões erradas..." oninput="saveQuickNote('${key}', this.value)">${savedNote}</textarea>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveQuickNote(key, text) {
+      userState.notes[key] = text;
+      saveState();
+    }
+
+    // Inicialização
+    updateGlobalProgress();
+    renderHome();
+  </script>
+</body>
+</html>
