@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Estudos PF — Central de Estudos</title>
+  <title>Estudos PF — Foco, Breno e Tadeu</title>
   <style>
     :root {
       --bg-main: #0f141c;
@@ -44,6 +44,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
       position: sticky;
       top: 0;
       z-index: 20;
@@ -53,6 +55,7 @@
       display: flex;
       align-items: center;
       gap: 12px;
+      flex-wrap: wrap;
     }
 
     .badge-pf {
@@ -69,6 +72,21 @@
     .brand h1 {
       font-size: 1.2rem;
       font-weight: 700;
+    }
+
+    .brand-divider {
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .brand-focus {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 4px 11px;
+      border-radius: 999px;
     }
 
     .header-actions {
@@ -500,6 +518,8 @@
     <div class="brand">
       <span class="badge-pf">PF • ESTUDOS</span>
       <h1>Estudos PF</h1>
+      <span class="brand-divider">•</span>
+      <span class="brand-focus">Foco, Breno e Tadeu</span>
     </div>
     <div class="header-actions">
       <div class="progress-pill">Progresso Geral: <strong id="global-progress">0%</strong></div>
