@@ -819,7 +819,7 @@
       }
     ];
 
-    const STORAGE_KEY = "estudos_pf_v8";
+    const STORAGE_KEY = "estudos_pf_v9";
     let userState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
       completed: {},
       notes: {},
@@ -885,15 +885,15 @@
         .filter(Boolean);
     }
 
-    function applySubjectOrder(subjectId, targetZone, beforeSubjectId = null) {
+    function applySubjectOrder(subjectId, targetZone, targetSubjectId = null, placeAfterTarget = false) {
       if (!subjectId) return;
       userState.zones[subjectId] = targetZone;
 
       const withoutDragged = userState.order.filter(id => id !== subjectId);
-      if (beforeSubjectId && beforeSubjectId !== subjectId) {
-        const idx = withoutDragged.indexOf(beforeSubjectId);
+      if (targetSubjectId && targetSubjectId !== subjectId) {
+        const idx = withoutDragged.indexOf(targetSubjectId);
         if (idx !== -1) {
-          withoutDragged.splice(idx, 0, subjectId);
+          withoutDragged.splice(placeAfterTarget ? idx + 1 : idx, 0, subjectId);
         } else {
           withoutDragged.push(subjectId);
         }
@@ -937,7 +937,7 @@
       e.stopPropagation();
       const currentZone = userState.zones[subjectId];
       const nextZone = currentZone === "focus" ? "waiting" : "focus";
-      applySubjectOrder(subjectId, nextZone, null);
+      applySubjectOrder(subjectId, nextZone, null, false);
       saveState();
     }
 
@@ -965,7 +965,8 @@
           height: rect.height,
           started: false,
           clone: null,
-          pendingAction: null
+          pendingAction: null,
+          lastTargetId: null
         };
       });
     }
@@ -1004,7 +1005,7 @@
       lastSwapTimestamp = now;
 
       if (action.type === "subject") {
-        applySubjectOrder(pointerDrag.id, action.zone, action.beforeId);
+        applySubjectOrder(pointerDrag.id, action.zone, action.targetId, action.placeAfter);
         const freshSource = document.querySelector(`.subject-card[data-id="${pointerDrag.id}"]:not(.drag-floating-clone)`);
         if (freshSource) {
           freshSource.classList.add("source-hidden");
@@ -1050,13 +1051,28 @@
 
         if (targetCard && targetCard.dataset.id !== pointerDrag.id) {
           const tRect = targetCard.getBoundingClientRect();
-          const nearMiddleX = Math.abs(cloneCenterX - (tRect.left + tRect.width / 2)) <= tRect.width * 0.35;
-          const nearMiddleY = Math.abs(cloneCenterY - (tRect.top + tRect.height / 2)) <= tRect.height * 0.35;
+          const targetMidX = tRect.left + tRect.width / 2;
+          const targetMidY = tRect.top + tRect.height / 2;
+
+          const nearMiddleX = Math.abs(cloneCenterX - targetMidX) <= tRect.width * 0.45;
+          const nearMiddleY = Math.abs(cloneCenterY - targetMidY) <= tRect.height * 0.45;
           const targetZone = targetCard.parentElement?.dataset.zone || userState.zones[targetCard.dataset.id];
+
+          const currentZone = userState.zones[pointerDrag.id];
+          const allOrder = userState.order;
+          const sourcePos = allOrder.indexOf(pointerDrag.id);
+          const targetPos = allOrder.indexOf(targetCard.dataset.id);
+
+          const placeAfter = currentZone === targetZone && sourcePos !== -1 && targetPos !== -1 && sourcePos < targetPos;
 
           targetCard.classList.add("aim-target");
           if (nearMiddleX && nearMiddleY) {
-            pointerDrag.pendingAction = { type: "subject", zone: targetZone, beforeId: targetCard.dataset.id };
+            pointerDrag.pendingAction = {
+              type: "subject",
+              zone: targetZone,
+              targetId: targetCard.dataset.id,
+              placeAfter
+            };
             commitPendingAction();
           }
         } else if (gridEl) {
@@ -1064,7 +1080,7 @@
           const gRect = gridEl.getBoundingClientRect();
           const insideGrid = cloneCenterX >= gRect.left && cloneCenterX <= gRect.right && cloneCenterY >= gRect.top && cloneCenterY <= gRect.bottom;
           if (insideGrid && userState.zones[pointerDrag.id] !== zone) {
-            pointerDrag.pendingAction = { type: "subject", zone, beforeId: null };
+            pointerDrag.pendingAction = { type: "subject", zone, targetId: null, placeAfter: false };
             commitPendingAction();
           }
         }
@@ -1080,7 +1096,7 @@
           const after = cloneCenterY >= midY;
 
           targetTopic.classList.add(after ? "aim-bottom" : "aim-top");
-          if (distFromMid <= tRect.height * 0.35) {
+          if (distFromMid <= tRect.height * 0.42) {
             pointerDrag.pendingAction = { type: "topic", targetUid: targetTopic.dataset.uid, after };
             commitPendingAction();
           }
