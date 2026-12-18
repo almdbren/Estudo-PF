@@ -206,6 +206,12 @@
       cursor: grabbing;
     }
 
+    .subject-card.hold-ready {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45);
+      background: var(--bg-card-hover);
+    }
+
     .subject-card.source-hidden {
       opacity: 0;
       pointer-events: none;
@@ -417,7 +423,7 @@
       border: 1px solid transparent;
       margin-bottom: 8px;
       cursor: grab;
-      transition: background 0.15s ease, border-color 0.15s ease;
+      transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
       display: flex;
       align-items: flex-start;
       gap: 10px;
@@ -427,6 +433,12 @@
 
     .topic-item:active {
       cursor: grabbing;
+    }
+
+    .topic-item.hold-ready {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45);
+      background: var(--bg-card-hover);
     }
 
     .topic-item.source-hidden {
@@ -709,6 +721,10 @@
       .subject-card {
         padding: 11px 11px;
         border-radius: 11px;
+        touch-action: pan-y;
+      }
+      .subject-card.dragging-active {
+        touch-action: none;
       }
       .card-top {
         margin-bottom: 8px;
@@ -757,6 +773,12 @@
         font-size: 0.68rem;
         min-width: 28px;
       }
+      .topic-item {
+        touch-action: pan-y;
+      }
+      .topic-item.dragging-active {
+        touch-action: none;
+      }
       .study-workspace.active {
         flex-direction: column;
       }
@@ -797,13 +819,13 @@
   <main class="home-container" id="home-view">
     <div class="section-header">
       <h2>Matérias em Foco</h2>
-      <span class="section-hint">Arraste para reordenar ou use o botão</span>
+      <span class="section-hint">No celular: role livremente ou segure ~0,35s para arrastar</span>
     </div>
     <div class="blocks-grid" id="focus-grid" data-zone="focus"></div>
 
     <div class="section-header">
       <h2>Matérias em Espera</h2>
-      <span class="section-hint">Arraste para reordenar ou toque em Foco para iniciar</span>
+      <span class="section-hint">Segure ~0,35s para arrastar ou toque em Foco para iniciar</span>
     </div>
     <div class="blocks-grid" id="waiting-grid" data-zone="waiting"></div>
   </main>
@@ -816,7 +838,7 @@
           <span id="drawer-count">0 assuntos</span>
           <span id="drawer-done">0 concluídos</span>
         </div>
-        <div class="drawer-subhint">Arraste os assuntos para mudar a ordem</div>
+        <div class="drawer-subhint">No celular: role livremente ou segure ~0,35s para reordenar</div>
       </div>
       <div class="topics-list" id="topics-list"></div>
     </aside>
@@ -965,6 +987,10 @@
 
     const STORAGE_KEY = "estudos_pf_estado_principal";
     const LEGACY_KEYS = ["estudos_pf_v9", "estudos_pf_v8", "estudos_pf_v7"];
+
+    function isMobileViewport() {
+      return window.matchMedia("(max-width: 820px)").matches;
+    }
 
     function loadInitialState() {
       const rawCurrent = localStorage.getItem(STORAGE_KEY);
@@ -1157,8 +1183,9 @@
         e.stopPropagation();
       }
       if (pointerDrag) {
+        if (pointerDrag.holdTimer) clearTimeout(pointerDrag.holdTimer);
         if (pointerDrag.clone) pointerDrag.clone.remove();
-        if (pointerDrag.sourceEl) pointerDrag.sourceEl.classList.remove("source-hidden");
+        if (pointerDrag.sourceEl) pointerDrag.sourceEl.classList.remove("source-hidden", "hold-ready", "dragging-active");
         pointerDrag = null;
       }
       suppressNextClick = false;
@@ -1196,7 +1223,12 @@
 
         clearBrowserSelection();
 
+        const isTouch = e.pointerType === "touch" || isMobileViewport();
         const rect = el.getBoundingClientRect();
+
+        if (pointerDrag && pointerDrag.holdTimer) {
+          clearTimeout(pointerDrag.holdTimer);
+        }
 
         pointerDrag = {
           type: config.type,
@@ -1209,20 +1241,37 @@
           width: rect.width,
           height: rect.height,
           started: false,
+          armedForDrag: !isTouch,
+          holdTimer: null,
+          lastEvent: e,
           clone: null,
           pendingAction: null
         };
+
+        if (isTouch) {
+          pointerDrag.holdTimer = setTimeout(() => {
+            if (!pointerDrag || pointerDrag.id !== config.id || pointerDrag.started) return;
+            pointerDrag.armedForDrag = true;
+            el.classList.add("hold-ready", "dragging-active");
+            clearBrowserSelection();
+          }, 350);
+        }
       });
     }
 
     function startFloatingClone(e) {
       if (!pointerDrag || pointerDrag.started) return;
+      if (pointerDrag.holdTimer) {
+        clearTimeout(pointerDrag.holdTimer);
+        pointerDrag.holdTimer = null;
+      }
       clearBrowserSelection();
       pointerDrag.started = true;
+      pointerDrag.sourceEl.classList.add("dragging-active");
       lastSwapTimestamp = 0;
 
       const clone = pointerDrag.sourceEl.cloneNode(true);
-      clone.classList.remove("source-hidden", "selected");
+      clone.classList.remove("source-hidden", "selected", "hold-ready", "dragging-active");
       clone.classList.add("drag-floating-clone");
       clone.style.width = `${pointerDrag.width}px`;
       clone.style.height = `${pointerDrag.height}px`;
@@ -1253,14 +1302,14 @@
         applySubjectOrder(pointerDrag.id, action.zone, action.targetId, action.placeAfter);
         const freshSource = document.querySelector(`.subject-card[data-id="${pointerDrag.id}"]:not(.drag-floating-clone)`);
         if (freshSource) {
-          freshSource.classList.add("source-hidden");
+          freshSource.classList.add("source-hidden", "dragging-active");
           pointerDrag.sourceEl = freshSource;
         }
       } else if (action.type === "topic") {
         applyTopicOrder(currentSubjectId, pointerDrag.id, action.targetUid, action.after);
         const freshSource = document.querySelector(`.topic-item[data-uid="${pointerDrag.id}"]:not(.drag-floating-clone)`);
         if (freshSource) {
-          freshSource.classList.add("source-hidden");
+          freshSource.classList.add("source-hidden", "dragging-active");
           pointerDrag.sourceEl = freshSource;
         }
       }
@@ -1268,11 +1317,20 @@
 
     function handlePointerMove(e) {
       if (!pointerDrag) return;
+      pointerDrag.lastEvent = e;
       const dx = e.clientX - pointerDrag.startX;
       const dy = e.clientY - pointerDrag.startY;
 
+      if (!pointerDrag.armedForDrag) {
+        if (Math.hypot(dx, dy) > 8) {
+          if (pointerDrag.holdTimer) clearTimeout(pointerDrag.holdTimer);
+          pointerDrag = null;
+        }
+        return;
+      }
+
       if (!pointerDrag.started) {
-        if (Math.hypot(dx, dy) < 6) return;
+        if (Math.hypot(dx, dy) < 5) return;
         startFloatingClone(e);
       }
 
@@ -1353,6 +1411,7 @@
 
     function finishPointerDrag() {
       if (!pointerDrag) return;
+      if (pointerDrag.holdTimer) clearTimeout(pointerDrag.holdTimer);
       clearBrowserSelection();
       const wasDragging = pointerDrag.started;
 
@@ -1365,7 +1424,7 @@
         pointerDrag.clone.remove();
       }
       if (pointerDrag.sourceEl) {
-        pointerDrag.sourceEl.classList.remove("source-hidden");
+        pointerDrag.sourceEl.classList.remove("source-hidden", "hold-ready", "dragging-active");
       }
       clearAimHighlights();
       document.querySelectorAll(".blocks-grid").forEach(g => g.classList.remove("zone-active"));
@@ -1388,9 +1447,14 @@
     window.addEventListener("pointermove", handlePointerMove, { passive: false });
     window.addEventListener("pointerup", finishPointerDrag);
     window.addEventListener("pointercancel", () => {
-      if (pointerDrag && pointerDrag.started) {
+      if (!pointerDrag) return;
+      if (pointerDrag.holdTimer) clearTimeout(pointerDrag.holdTimer);
+      if (pointerDrag.started) {
         finishPointerDrag();
       } else {
+        if (pointerDrag.sourceEl) {
+          pointerDrag.sourceEl.classList.remove("hold-ready", "dragging-active");
+        }
         pointerDrag = null;
       }
     });
@@ -1563,7 +1627,7 @@
           : `<span class="mini-pill pill-empty">Sem Caderno</span>`;
 
         item.innerHTML = `
-          <span class="topic-drag-handle" title="Arraste para reordenar">⋮⋮</span>
+          <span class="topic-drag-handle" title="Segure para reordenar">⋮⋮</span>
           <input type="checkbox" class="topic-check" ${isDone ? "checked" : ""} onchange="toggleDone('${topic.uid}')" title="Marcar assunto como estudado" />
           <div class="topic-info">
             <span class="topic-title">${topic.titulo}</span>
