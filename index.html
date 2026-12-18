@@ -155,12 +155,12 @@
       border-radius: 16px;
       border: 1px dashed rgba(148, 163, 184, 0.22);
       background: rgba(255, 255, 255, 0.01);
-      transition: border-color 0.18s ease, background 0.18s ease;
+      transition: border-color 0.16s ease, background 0.16s ease;
     }
 
     .blocks-grid.drag-over {
       border-color: var(--accent);
-      background: rgba(56, 189, 248, 0.06);
+      background: rgba(56, 189, 248, 0.05);
     }
 
     .empty-zone-msg {
@@ -180,12 +180,13 @@
       border-radius: 14px;
       padding: 20px 22px;
       cursor: grab;
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, background 0.18s ease, opacity 0.18s ease;
+      transition: transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1), border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       user-select: none;
       touch-action: manipulation;
+      will-change: transform;
     }
 
     .subject-card:active {
@@ -193,8 +194,10 @@
     }
 
     .subject-card.dragging {
-      opacity: 0.45;
-      transform: scale(0.98);
+      opacity: 1;
+      border-color: var(--accent);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+      transform: scale(1.015);
     }
 
     .subject-card.drop-target {
@@ -203,7 +206,7 @@
     }
 
     .subject-card:hover {
-      transform: translateY(-3px);
+      transform: translateY(-2px);
       border-color: var(--accent);
       background: var(--bg-card-hover);
     }
@@ -389,12 +392,13 @@
       border: 1px solid transparent;
       margin-bottom: 8px;
       cursor: grab;
-      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+      transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1), background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
       display: flex;
       align-items: flex-start;
       gap: 10px;
       background: rgba(255, 255, 255, 0.02);
       user-select: none;
+      will-change: transform;
     }
 
     .topic-item:active {
@@ -402,8 +406,11 @@
     }
 
     .topic-item.dragging {
-      opacity: 0.45;
-      transform: scale(0.98);
+      opacity: 1;
+      background: var(--bg-card-hover);
+      border-color: var(--accent);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+      transform: scale(1.012);
     }
 
     .topic-item.drop-target-top {
@@ -814,7 +821,7 @@
       }
     ];
 
-    const STORAGE_KEY = "estudos_pf_v5";
+    const STORAGE_KEY = "estudos_pf_v6";
     let userState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
       completed: {},
       notes: {},
@@ -845,6 +852,8 @@
     let currentTopicUid = null;
     let draggedSubjectId = null;
     let draggedTopicUid = null;
+    let lastLiveSubjectSwapTarget = null;
+    let lastLiveTopicSwapTarget = null;
 
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(userState));
@@ -878,7 +887,7 @@
         .filter(Boolean);
     }
 
-    function moveSubjectToZone(subjectId, targetZone, beforeSubjectId = null) {
+    function applySubjectOrder(subjectId, targetZone, beforeSubjectId = null, shouldPersist = true) {
       if (!subjectId) return;
       userState.zones[subjectId] = targetZone;
 
@@ -902,12 +911,14 @@
       }
 
       userState.order = withoutDragged;
-      saveState();
-      renderHome();
+      if (shouldPersist) {
+        saveState();
+      }
+      renderHome(subjectId);
     }
 
-    function reorderTopic(subjectId, sourceUid, targetUid = null, placeAfter = false) {
-      if (!sourceUid) return;
+    function applyTopicOrder(subjectId, sourceUid, targetUid = null, placeAfter = false, shouldPersist = true) {
+      if (!sourceUid || !subjectId) return;
       const list = [...(userState.topicOrder[subjectId] || [])];
       const filtered = list.filter(uid => uid !== sourceUid);
 
@@ -923,8 +934,10 @@
       }
 
       userState.topicOrder[subjectId] = filtered;
-      saveState();
-      renderTopicsDrawer();
+      if (shouldPersist) {
+        saveState();
+      }
+      renderTopicsDrawer(sourceUid);
       renderTopicDetail();
     }
 
@@ -932,23 +945,24 @@
       e.stopPropagation();
       const currentZone = userState.zones[subjectId];
       const nextZone = currentZone === "focus" ? "waiting" : "focus";
-      moveSubjectToZone(subjectId, nextZone);
+      applySubjectOrder(subjectId, nextZone, null, true);
     }
 
-    function createSubjectCard(sub, zone, indexInZone) {
+    function createSubjectCard(sub, zone, indexInZone, activeDragId = null) {
       const total = sub.assuntos.length;
       const done = sub.assuntos.filter(t => userState.completed[t.uid]).length;
       const pct = total ? Math.round((done / total) * 100) : 0;
       const isFocus = zone === "focus";
 
       const card = document.createElement("div");
-      card.className = `subject-card ${isFocus ? "priority" : ""}`;
+      card.className = `subject-card ${isFocus ? "priority" : ""} ${activeDragId === sub.id ? "dragging" : ""}`;
       card.draggable = true;
       card.dataset.id = sub.id;
       card.onclick = () => openSubject(sub.id);
 
       card.addEventListener("dragstart", (e) => {
         draggedSubjectId = sub.id;
+        lastLiveSubjectSwapTarget = null;
         card.classList.add("dragging");
         e.dataTransfer.effectAllowed = "move";
         e.dataTransfer.setData("text/plain", sub.id);
@@ -956,16 +970,20 @@
 
       card.addEventListener("dragend", () => {
         draggedSubjectId = null;
-        card.classList.remove("dragging");
+        lastLiveSubjectSwapTarget = null;
+        saveState();
         document.querySelectorAll(".drop-target").forEach(el => el.classList.remove("drop-target"));
         document.querySelectorAll(".drag-over").forEach(el => el.classList.remove("drag-over"));
+        renderHome(null);
       });
 
       card.addEventListener("dragover", (e) => {
         e.preventDefault();
-        if (draggedSubjectId && draggedSubjectId !== sub.id) {
-          document.querySelectorAll(".drop-target").forEach(el => el.classList.remove("drop-target"));
-          card.classList.add("drop-target");
+        if (!draggedSubjectId || draggedSubjectId === sub.id) return;
+        const swapKey = `${draggedSubjectId}->${zone}:${sub.id}`;
+        if (lastLiveSubjectSwapTarget !== swapKey) {
+          lastLiveSubjectSwapTarget = swapKey;
+          applySubjectOrder(draggedSubjectId, zone, sub.id, false);
         }
       });
 
@@ -973,11 +991,15 @@
         e.preventDefault();
         e.stopPropagation();
         const sourceId = draggedSubjectId || e.dataTransfer.getData("text/plain");
-        card.classList.remove("drop-target");
+        document.querySelectorAll(".drop-target").forEach(el => el.classList.remove("drop-target"));
         document.querySelectorAll(".drag-over").forEach(el => el.classList.remove("drag-over"));
         if (sourceId && sourceId !== sub.id) {
-          moveSubjectToZone(sourceId, zone, sub.id);
+          applySubjectOrder(sourceId, zone, sub.id, true);
+        } else if (sourceId) {
+          saveState();
         }
+        draggedSubjectId = null;
+        lastLiveSubjectSwapTarget = null;
       });
 
       const countLabel = total === 0
@@ -1021,6 +1043,13 @@
       gridEl.addEventListener("dragover", (e) => {
         e.preventDefault();
         gridEl.classList.add("drag-over");
+        if (draggedSubjectId && e.target === gridEl) {
+          const swapKey = `${draggedSubjectId}->zone-end:${zone}`;
+          if (lastLiveSubjectSwapTarget !== swapKey) {
+            lastLiveSubjectSwapTarget = swapKey;
+            applySubjectOrder(draggedSubjectId, zone, null, false);
+          }
+        }
       });
 
       gridEl.addEventListener("dragleave", (e) => {
@@ -1034,12 +1063,14 @@
         gridEl.classList.remove("drag-over");
         const sourceId = draggedSubjectId || e.dataTransfer.getData("text/plain");
         if (sourceId) {
-          moveSubjectToZone(sourceId, zone);
+          applySubjectOrder(sourceId, zone, null, true);
         }
+        draggedSubjectId = null;
+        lastLiveSubjectSwapTarget = null;
       });
     }
 
-    function renderHome() {
+    function renderHome(activeDragId = null) {
       syncSubjectsState();
       const focusGrid = document.getElementById("focus-grid");
       const waitingGrid = document.getElementById("waiting-grid");
@@ -1053,7 +1084,7 @@
         focusGrid.innerHTML = `<div class="empty-zone-msg">Arraste alguma matéria para cá ou use o botão "↑ Foco" para escolher o que estudar agora.</div>`;
       } else {
         focusSubjects.forEach((sub, idx) => {
-          focusGrid.appendChild(createSubjectCard(sub, "focus", idx));
+          focusGrid.appendChild(createSubjectCard(sub, "focus", idx, activeDragId));
         });
       }
 
@@ -1061,7 +1092,7 @@
         waitingGrid.innerHTML = `<div class="empty-zone-msg">Nenhuma matéria em espera no momento.</div>`;
       } else {
         waitingSubjects.forEach((sub, idx) => {
-          waitingGrid.appendChild(createSubjectCard(sub, "waiting", idx));
+          waitingGrid.appendChild(createSubjectCard(sub, "waiting", idx, activeDragId));
         });
       }
 
@@ -1074,7 +1105,7 @@
       document.getElementById("home-view").style.display = "block";
       document.getElementById("study-view").classList.remove("active");
       document.getElementById("btn-back-home").style.display = "none";
-      renderHome();
+      renderHome(null);
     }
 
     function openSubject(subjectId) {
@@ -1089,7 +1120,7 @@
       document.getElementById("btn-back-home").style.display = "inline-block";
       document.getElementById("subject-switcher").value = subjectId;
 
-      renderTopicsDrawer();
+      renderTopicsDrawer(null);
       renderTopicDetail();
     }
 
@@ -1103,7 +1134,7 @@
       });
     }
 
-    function renderTopicsDrawer() {
+    function renderTopicsDrawer(activeDragTopicUid = null) {
       const subject = ESTUDOS_PF.find(s => s.id === currentSubjectId);
       const listEl = document.getElementById("topics-list");
       listEl.innerHTML = "";
@@ -1132,19 +1163,20 @@
         if (isDone) doneCount++;
 
         const item = document.createElement("div");
-        item.className = `topic-item ${topic.uid === currentTopicUid ? "selected" : ""} ${isDone ? "done" : ""}`;
+        item.className = `topic-item ${topic.uid === currentTopicUid ? "selected" : ""} ${isDone ? "done" : ""} ${activeDragTopicUid === topic.uid ? "dragging" : ""}`;
         item.draggable = true;
         item.dataset.uid = topic.uid;
 
         item.onclick = (e) => {
           if (e.target.type === "checkbox") return;
           currentTopicUid = topic.uid;
-          renderTopicsDrawer();
+          renderTopicsDrawer(draggedTopicUid);
           renderTopicDetail();
         };
 
         item.addEventListener("dragstart", (e) => {
           draggedTopicUid = topic.uid;
+          lastLiveTopicSwapTarget = null;
           item.classList.add("dragging");
           e.dataTransfer.effectAllowed = "move";
           e.dataTransfer.setData("text/plain", topic.uid);
@@ -1152,18 +1184,23 @@
 
         item.addEventListener("dragend", () => {
           draggedTopicUid = null;
-          item.classList.remove("dragging");
+          lastLiveTopicSwapTarget = null;
+          saveState();
           listEl.classList.remove("drag-over");
           clearTopicDropIndicators();
+          renderTopicsDrawer(null);
         });
 
         item.addEventListener("dragover", (e) => {
           e.preventDefault();
           if (!draggedTopicUid || draggedTopicUid === topic.uid) return;
-          clearTopicDropIndicators();
           const rect = item.getBoundingClientRect();
           const after = e.clientY > rect.top + rect.height / 2;
-          item.classList.add(after ? "drop-target-bottom" : "drop-target-top");
+          const swapKey = `${draggedTopicUid}->${topic.uid}:${after ? "after" : "before"}`;
+          if (lastLiveTopicSwapTarget !== swapKey) {
+            lastLiveTopicSwapTarget = swapKey;
+            applyTopicOrder(subject.id, draggedTopicUid, topic.uid, after, false);
+          }
         });
 
         item.addEventListener("drop", (e) => {
@@ -1175,8 +1212,12 @@
           clearTopicDropIndicators();
           listEl.classList.remove("drag-over");
           if (sourceUid && sourceUid !== topic.uid) {
-            reorderTopic(subject.id, sourceUid, topic.uid, after);
+            applyTopicOrder(subject.id, sourceUid, topic.uid, after, true);
+          } else if (sourceUid) {
+            saveState();
           }
+          draggedTopicUid = null;
+          lastLiveTopicSwapTarget = null;
         });
 
         const pdfList = topic.pdfsBrutos || [];
@@ -1223,14 +1264,16 @@
         const sourceUid = draggedTopicUid;
         listEl.classList.remove("drag-over");
         clearTopicDropIndicators();
-        reorderTopic(currentSubjectId, sourceUid, null, true);
+        applyTopicOrder(currentSubjectId, sourceUid, null, true, true);
+        draggedTopicUid = null;
+        lastLiveTopicSwapTarget = null;
       });
     }
 
     function toggleDone(uid) {
       userState.completed[uid] = !userState.completed[uid];
       saveState();
-      renderTopicsDrawer();
+      renderTopicsDrawer(draggedTopicUid);
     }
 
     function renderTopicDetail() {
@@ -1308,7 +1351,7 @@
     setupDropZone(document.getElementById("waiting-grid"), "waiting");
     setupTopicsListDropZone();
     updateGlobalProgress();
-    renderHome();
+    renderHome(null);
   </script>
 </body>
 </html>
