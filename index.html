@@ -155,7 +155,7 @@
       border-radius: 16px;
       border: 1px dashed rgba(148, 163, 184, 0.22);
       background: rgba(255, 255, 255, 0.01);
-      transition: border-color 0.16s ease, background 0.16s ease;
+      transition: border-color 0.2s ease, background 0.2s ease;
     }
 
     .blocks-grid.zone-active {
@@ -180,7 +180,7 @@
       border-radius: 14px;
       padding: 20px 22px;
       cursor: grab;
-      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, background 0.16s ease;
+      transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -197,8 +197,12 @@
       pointer-events: none;
     }
 
+    .subject-card.aim-target {
+      border-color: var(--yellow);
+      box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.35);
+    }
+
     .subject-card:hover {
-      transform: translateY(-2px);
       border-color: var(--accent);
       background: var(--bg-card-hover);
     }
@@ -377,7 +381,7 @@
       border: 1px solid transparent;
       margin-bottom: 8px;
       cursor: grab;
-      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.15s ease, border-color 0.15s ease;
+      transition: background 0.15s ease, border-color 0.15s ease;
       display: flex;
       align-items: flex-start;
       gap: 10px;
@@ -393,6 +397,14 @@
     .topic-item.source-hidden {
       opacity: 0;
       pointer-events: none;
+    }
+
+    .topic-item.aim-top {
+      border-top: 2px solid var(--yellow);
+    }
+
+    .topic-item.aim-bottom {
+      border-bottom: 2px solid var(--yellow);
     }
 
     .topic-item:hover {
@@ -600,7 +612,7 @@
       margin: 0 !important;
       box-shadow: 0 16px 34px rgba(0, 0, 0, 0.55);
       border-color: var(--accent) !important;
-      transform: scale(1.02);
+      transform: scale(1.01);
       transition: none !important;
     }
 
@@ -807,7 +819,7 @@
       }
     ];
 
-    const STORAGE_KEY = "estudos_pf_v7";
+    const STORAGE_KEY = "estudos_pf_v8";
     let userState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
       completed: {},
       notes: {},
@@ -839,6 +851,7 @@
 
     let pointerDrag = null;
     let suppressNextClick = false;
+    let lastSwapTimestamp = 0;
 
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(userState));
@@ -928,6 +941,12 @@
       saveState();
     }
 
+    function clearAimHighlights() {
+      document.querySelectorAll(".aim-target, .aim-top, .aim-bottom").forEach(el => {
+        el.classList.remove("aim-target", "aim-top", "aim-bottom");
+      });
+    }
+
     function attachPointerDrag(el, config) {
       el.addEventListener("pointerdown", (e) => {
         if (e.button !== 0 && e.pointerType === "mouse") return;
@@ -946,7 +965,7 @@
           height: rect.height,
           started: false,
           clone: null,
-          lastSwapKey: null
+          pendingAction: null
         };
       });
     }
@@ -954,6 +973,7 @@
     function startFloatingClone(e) {
       if (!pointerDrag || pointerDrag.started) return;
       pointerDrag.started = true;
+      lastSwapTimestamp = 0;
 
       const clone = pointerDrag.sourceEl.cloneNode(true);
       clone.classList.remove("source-hidden", "selected");
@@ -974,22 +994,53 @@
       pointerDrag.clone.style.top = `${e.clientY - pointerDrag.offsetY}px`;
     }
 
+    function commitPendingAction() {
+      if (!pointerDrag || !pointerDrag.pendingAction) return;
+      const now = performance.now();
+      if (now - lastSwapTimestamp < 160) return;
+
+      const action = pointerDrag.pendingAction;
+      pointerDrag.pendingAction = null;
+      lastSwapTimestamp = now;
+
+      if (action.type === "subject") {
+        applySubjectOrder(pointerDrag.id, action.zone, action.beforeId);
+        const freshSource = document.querySelector(`.subject-card[data-id="${pointerDrag.id}"]:not(.drag-floating-clone)`);
+        if (freshSource) {
+          freshSource.classList.add("source-hidden");
+          pointerDrag.sourceEl = freshSource;
+        }
+      } else if (action.type === "topic") {
+        applyTopicOrder(currentSubjectId, pointerDrag.id, action.targetUid, action.after);
+        const freshSource = document.querySelector(`.topic-item[data-uid="${pointerDrag.id}"]:not(.drag-floating-clone)`);
+        if (freshSource) {
+          freshSource.classList.add("source-hidden");
+          pointerDrag.sourceEl = freshSource;
+        }
+      }
+    }
+
     function handlePointerMove(e) {
       if (!pointerDrag) return;
       const dx = e.clientX - pointerDrag.startX;
       const dy = e.clientY - pointerDrag.startY;
 
       if (!pointerDrag.started) {
-        if (Math.hypot(dx, dy) < 6) return;
+        if (Math.hypot(dx, dy) < 8) return;
         startFloatingClone(e);
       }
 
       updateFloatingClone(e);
 
+      const cloneCenterX = e.clientX - pointerDrag.offsetX + pointerDrag.width / 2;
+      const cloneCenterY = e.clientY - pointerDrag.offsetY + pointerDrag.height / 2;
+
+      clearAimHighlights();
+      document.querySelectorAll(".blocks-grid").forEach(g => g.classList.remove("zone-active"));
+
       const elementsBelow = document.elementsFromPoint(e.clientX, e.clientY);
 
       if (pointerDrag.type === "subject") {
-        document.querySelectorAll(".blocks-grid").forEach(g => g.classList.remove("zone-active"));
         const gridEl = elementsBelow.find(node => node.classList && node.classList.contains("blocks-grid"));
         if (gridEl) gridEl.classList.add("zone-active");
 
@@ -997,32 +1048,24 @@
           node => node.classList && node.classList.contains("subject-card") && !node.classList.contains("drag-floating-clone")
         );
 
-        if (targetCard) {
-          const targetId = targetCard.dataset.id;
-          const targetZone = targetCard.parentElement?.dataset.zone || userState.zones[targetId];
-          if (targetId && targetId !== pointerDrag.id) {
-            const swapKey = `${pointerDrag.id}->${targetZone}:${targetId}`;
-            if (pointerDrag.lastSwapKey !== swapKey) {
-              pointerDrag.lastSwapKey = swapKey;
-              applySubjectOrder(pointerDrag.id, targetZone, targetId);
-              const freshSource = document.querySelector(`.subject-card[data-id="${pointerDrag.id}"]:not(.drag-floating-clone)`);
-              if (freshSource) {
-                freshSource.classList.add("source-hidden");
-                pointerDrag.sourceEl = freshSource;
-              }
-            }
+        if (targetCard && targetCard.dataset.id !== pointerDrag.id) {
+          const tRect = targetCard.getBoundingClientRect();
+          const nearMiddleX = Math.abs(cloneCenterX - (tRect.left + tRect.width / 2)) <= tRect.width * 0.35;
+          const nearMiddleY = Math.abs(cloneCenterY - (tRect.top + tRect.height / 2)) <= tRect.height * 0.35;
+          const targetZone = targetCard.parentElement?.dataset.zone || userState.zones[targetCard.dataset.id];
+
+          targetCard.classList.add("aim-target");
+          if (nearMiddleX && nearMiddleY) {
+            pointerDrag.pendingAction = { type: "subject", zone: targetZone, beforeId: targetCard.dataset.id };
+            commitPendingAction();
           }
         } else if (gridEl) {
           const zone = gridEl.dataset.zone;
-          const swapKey = `${pointerDrag.id}->zone:${zone}`;
-          if (pointerDrag.lastSwapKey !== swapKey) {
-            pointerDrag.lastSwapKey = swapKey;
-            applySubjectOrder(pointerDrag.id, zone, null);
-            const freshSource = document.querySelector(`.subject-card[data-id="${pointerDrag.id}"]:not(.drag-floating-clone)`);
-            if (freshSource) {
-              freshSource.classList.add("source-hidden");
-              pointerDrag.sourceEl = freshSource;
-            }
+          const gRect = gridEl.getBoundingClientRect();
+          const insideGrid = cloneCenterX >= gRect.left && cloneCenterX <= gRect.right && cloneCenterY >= gRect.top && cloneCenterY <= gRect.bottom;
+          if (insideGrid && userState.zones[pointerDrag.id] !== zone) {
+            pointerDrag.pendingAction = { type: "subject", zone, beforeId: null };
+            commitPendingAction();
           }
         }
       } else if (pointerDrag.type === "topic") {
@@ -1030,21 +1073,16 @@
           node => node.classList && node.classList.contains("topic-item") && !node.classList.contains("drag-floating-clone")
         );
 
-        if (targetTopic) {
-          const targetUid = targetTopic.dataset.uid;
-          if (targetUid && targetUid !== pointerDrag.id) {
-            const rect = targetTopic.getBoundingClientRect();
-            const after = e.clientY > rect.top + rect.height / 2;
-            const swapKey = `${pointerDrag.id}->${targetUid}:${after ? "after" : "before"}`;
-            if (pointerDrag.lastSwapKey !== swapKey) {
-              pointerDrag.lastSwapKey = swapKey;
-              applyTopicOrder(currentSubjectId, pointerDrag.id, targetUid, after);
-              const freshSource = document.querySelector(`.topic-item[data-uid="${pointerDrag.id}"]:not(.drag-floating-clone)`);
-              if (freshSource) {
-                freshSource.classList.add("source-hidden");
-                pointerDrag.sourceEl = freshSource;
-              }
-            }
+        if (targetTopic && targetTopic.dataset.uid !== pointerDrag.id) {
+          const tRect = targetTopic.getBoundingClientRect();
+          const midY = tRect.top + tRect.height / 2;
+          const distFromMid = Math.abs(cloneCenterY - midY);
+          const after = cloneCenterY >= midY;
+
+          targetTopic.classList.add(after ? "aim-bottom" : "aim-top");
+          if (distFromMid <= tRect.height * 0.35) {
+            pointerDrag.pendingAction = { type: "topic", targetUid: targetTopic.dataset.uid, after };
+            commitPendingAction();
           }
         }
       }
@@ -1054,12 +1092,18 @@
       if (!pointerDrag) return;
       const wasDragging = pointerDrag.started;
 
+      if (pointerDrag.pendingAction) {
+        lastSwapTimestamp = 0;
+        commitPendingAction();
+      }
+
       if (pointerDrag.clone) {
         pointerDrag.clone.remove();
       }
       if (pointerDrag.sourceEl) {
         pointerDrag.sourceEl.classList.remove("source-hidden");
       }
+      clearAimHighlights();
       document.querySelectorAll(".blocks-grid").forEach(g => g.classList.remove("zone-active"));
 
       pointerDrag = null;
