@@ -179,6 +179,15 @@
       text-align: center;
     }
 
+    .subject-card,
+    .subject-card * {
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
     .subject-card {
       background: var(--bg-card);
       border: 1px solid var(--border);
@@ -189,7 +198,6 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      user-select: none;
       touch-action: none;
     }
 
@@ -402,6 +410,15 @@
       padding: 12px;
     }
 
+    .topic-item,
+    .topic-item * {
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
     .topic-item {
       padding: 13px 14px;
       border-radius: 10px;
@@ -413,7 +430,6 @@
       align-items: flex-start;
       gap: 10px;
       background: var(--bg-sidebar);
-      user-select: none;
       touch-action: none;
     }
 
@@ -489,10 +505,16 @@
       padding: 2px 7px;
       border-radius: 4px;
       font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      line-height: 1.3;
     }
 
     .pill-pdf-ready { background: var(--blue-soft); color: #60a5fa; }
+    .pill-pdf-ready:hover { background: rgba(59, 130, 246, 0.28); color: #93c5fd; }
     .pill-note-ready { background: var(--emerald-soft); color: #34d399; }
+    .pill-note-ready:hover { background: rgba(16, 185, 129, 0.28); color: #6ee7b7; }
     .pill-empty { background: rgba(255,255,255,0.05); color: var(--text-muted); }
 
     .empty-topics {
@@ -624,6 +646,9 @@
       color: var(--text-primary);
       font-size: 0.9rem;
       resize: vertical;
+      -webkit-user-select: text;
+      user-select: text;
+      -webkit-touch-callout: default;
     }
 
     .notes-area textarea:focus {
@@ -926,16 +951,9 @@
         assuntos: []
       },
       {
-        id: "penal",
-        nome: "Direito Penal",
-        questoesEdital: 4,
-        zonaPadrao: "waiting",
-        assuntos: []
-      },
-      {
-        id: "processual-penal",
-        nome: "Direito Processual Penal",
-        questoesEdital: 2,
+        id: "penal-processual",
+        nome: "Direito Penal e Processual Penal",
+        questoesEdital: 6,
         zonaPadrao: "waiting",
         assuntos: []
       },
@@ -1180,10 +1198,23 @@
       }
     }
 
+    function clearBrowserSelection() {
+      const sel = window.getSelection ? window.getSelection() : null;
+      if (sel && sel.rangeCount > 0) {
+        sel.removeAllRanges();
+      }
+    }
+
     function attachPointerDrag(el, config) {
+      el.addEventListener("selectstart", (e) => {
+        e.preventDefault();
+      });
+
       el.addEventListener("pointerdown", (e) => {
         if (e.button !== 0 && e.pointerType === "mouse") return;
         if (e.target.closest("button, input, select, textarea, a")) return;
+
+        clearBrowserSelection();
 
         const isTouch = e.pointerType === "touch" || isMobileViewport();
         const usedHandle = !!e.target.closest(".topic-drag-handle");
@@ -1209,6 +1240,7 @@
         if (isTouch && !usedHandle) {
           pointerDrag.holdTimer = setTimeout(() => {
             if (!pointerDrag || pointerDrag.id !== config.id || pointerDrag.started) return;
+            clearBrowserSelection();
             pointerDrag.canDrag = true;
             el.classList.add("hold-ready");
             startFloatingClone(e);
@@ -1220,6 +1252,7 @@
     function startFloatingClone(e) {
       if (!pointerDrag || pointerDrag.started) return;
       clearHoldTimer();
+      clearBrowserSelection();
       pointerDrag.started = true;
       lastSwapTimestamp = 0;
 
@@ -1285,6 +1318,7 @@
         startFloatingClone(e);
       }
 
+      clearBrowserSelection();
       updateFloatingClone(e);
 
       const cloneCenterX = e.clientX - pointerDrag.offsetX + pointerDrag.width / 2;
@@ -1361,6 +1395,7 @@
     function finishPointerDrag() {
       if (!pointerDrag) return;
       clearHoldTimer();
+      clearBrowserSelection();
       const wasDragging = pointerDrag.started;
 
       if (pointerDrag.pendingAction) {
@@ -1557,7 +1592,7 @@
 
         item.onclick = (e) => {
           if (suppressNextClick) return;
-          if (e.target.type === "checkbox") return;
+          if (e.target.type === "checkbox" || e.target.closest("a")) return;
           currentTopicUid = topic.uid;
           renderTopicsDrawer(null);
           renderTopicDetail();
@@ -1567,18 +1602,24 @@
         const hasPdf = pdfList.length > 0;
         const hasNote = topic.cadernoDigital && topic.cadernoDigital.trim() !== "";
 
+        const pdfBadgeHtml = hasPdf
+          ? pdfList
+              .map((p, idx) => `<a href="${p.url}" target="_blank" rel="noopener" class="mini-pill pill-pdf-ready" onclick="event.stopPropagation()" title="${p.label}">${pdfList.length > 1 ? `PDF ${idx + 1}` : "PDF Bruto"}</a>`)
+              .join("")
+          : `<span class="mini-pill pill-empty">Sem PDF</span>`;
+
+        const noteBadgeHtml = hasNote
+          ? `<a href="${topic.cadernoDigital}" target="_blank" rel="noopener" class="mini-pill pill-note-ready" onclick="event.stopPropagation()" title="Abrir Caderno Digital">Caderno</a>`
+          : `<span class="mini-pill pill-empty">Sem Caderno</span>`;
+
         item.innerHTML = `
           <span class="topic-drag-handle" title="Segure para reordenar">⋮⋮</span>
           <input type="checkbox" class="topic-check" ${isDone ? "checked" : ""} onchange="toggleDone('${topic.uid}')" title="Marcar assunto como estudado" />
           <div class="topic-info">
             <span class="topic-title">${topic.titulo}</span>
             <div class="topic-badges">
-              <span class="mini-pill ${hasPdf ? "pill-pdf-ready" : "pill-empty"}">
-                ${hasPdf ? (pdfList.length > 1 ? `${pdfList.length} PDFs Brutos` : "PDF Bruto") : "Sem PDF"}
-              </span>
-              <span class="mini-pill ${hasNote ? "pill-note-ready" : "pill-empty"}">
-                ${hasNote ? "Caderno" : "Sem Caderno"}
-              </span>
+              ${pdfBadgeHtml}
+              ${noteBadgeHtml}
             </div>
           </div>
         `;
