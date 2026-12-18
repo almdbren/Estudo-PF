@@ -255,7 +255,7 @@
     .card-controls {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
     }
 
     .card-weight {
@@ -264,7 +264,7 @@
       font-weight: 600;
     }
 
-    .btn-move-zone, .btn-nudge {
+    .btn-move-zone {
       background: rgba(255, 255, 255, 0.05);
       color: var(--text-secondary);
       border: 1px solid var(--border);
@@ -276,14 +276,9 @@
       transition: 0.15s;
     }
 
-    .btn-move-zone:hover, .btn-nudge:hover {
+    .btn-move-zone:hover {
       color: var(--text-primary);
       border-color: var(--accent);
-    }
-
-    .btn-nudge {
-      display: none;
-      padding: 2px 5px;
     }
 
     .subject-card h3 {
@@ -730,14 +725,9 @@
       .card-weight {
         font-size: 0.64rem;
       }
-      .btn-nudge {
-        display: inline-block;
-        font-size: 0.64rem;
-        padding: 2px 5px;
-      }
       .btn-move-zone {
         font-size: 0.64rem;
-        padding: 2px 5px;
+        padding: 2px 6px;
       }
       .subject-card h3 {
         font-size: 0.88rem;
@@ -814,7 +804,7 @@
   <main class="home-container" id="home-view">
     <div class="section-header">
       <h2>Matérias em Foco</h2>
-      <span class="section-hint">Base PF 2025 (120 questões) • Segure para arrastar ou use os botões</span>
+      <span class="section-hint">Base PF 2025 (120 questões) • Segure para arrastar ou use o botão</span>
     </div>
     <div class="blocks-grid" id="focus-grid" data-zone="focus"></div>
 
@@ -1114,8 +1104,10 @@
     }
 
     function applySubjectOrder(subjectId, targetZone, targetSubjectId = null, placeAfterTarget = false) {
-      if (!subjectId) return;
-      userState.zones[subjectId] = targetZone;
+      syncSubjectsState();
+      if (!subjectId || !ESTUDOS_PF.some(s => s.id === subjectId)) return;
+      const normalizedZone = targetZone === "waiting" ? "waiting" : "focus";
+      userState.zones[subjectId] = normalizedZone;
 
       const withoutDragged = userState.order.filter(id => id !== subjectId);
       if (targetSubjectId && targetSubjectId !== subjectId) {
@@ -1127,7 +1119,7 @@
         }
       } else {
         const zoneIndices = withoutDragged
-          .map((id, i) => (userState.zones[id] === targetZone ? i : -1))
+          .map((id, i) => (userState.zones[id] === normalizedZone ? i : -1))
           .filter(i => i !== -1);
         if (zoneIndices.length > 0) {
           withoutDragged.splice(zoneIndices[zoneIndices.length - 1] + 1, 0, subjectId);
@@ -1138,19 +1130,7 @@
 
       userState.order = withoutDragged;
       saveState();
-      renderHome(subjectId);
-    }
-
-    function nudgeSubjectPosition(e, subjectId, delta) {
-      e.stopPropagation();
-      const zone = userState.zones[subjectId];
-      const zoneList = getOrderedSubjectsByZone(zone);
-      const currentIdx = zoneList.findIndex(s => s.id === subjectId);
-      if (currentIdx === -1) return;
-      const targetIdx = currentIdx + delta;
-      if (targetIdx < 0 || targetIdx >= zoneList.length) return;
-      const targetSub = zoneList[targetIdx];
-      applySubjectOrder(subjectId, zone, targetSub.id, delta > 0);
+      renderHome(null);
     }
 
     function applyTopicOrder(subjectId, sourceUid, targetUid = null, placeAfter = false) {
@@ -1176,8 +1156,19 @@
     }
 
     function toggleZoneButton(e, subjectId) {
-      e.stopPropagation();
-      const currentZone = userState.zones[subjectId];
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      if (pointerDrag) {
+        clearHoldTimer();
+        if (pointerDrag.clone) pointerDrag.clone.remove();
+        if (pointerDrag.sourceEl) pointerDrag.sourceEl.classList.remove("source-hidden");
+        pointerDrag = null;
+      }
+      suppressNextClick = false;
+      syncSubjectsState();
+      const currentZone = userState.zones[subjectId] === "focus" ? "focus" : "waiting";
       const nextZone = currentZone === "focus" ? "waiting" : "focus";
       applySubjectOrder(subjectId, nextZone, null, false);
     }
@@ -1431,7 +1422,7 @@
     window.addEventListener("pointerup", finishPointerDrag);
     window.addEventListener("pointercancel", finishPointerDrag);
 
-    function createSubjectCard(sub, zone, indexInZone, zoneLength, hiddenId = null) {
+    function createSubjectCard(sub, zone, indexInZone, hiddenId = null) {
       const total = sub.assuntos.length;
       const done = sub.assuntos.filter(t => userState.completed[t.uid]).length;
       const pct = total ? Math.round((done / total) * 100) : 0;
@@ -1455,21 +1446,7 @@
           <div class="card-top">
             <span class="card-tag">${isFocus ? "Foco" : "Espera"}</span>
             <div class="card-controls">
-              <span class="card-weight">#${indexInZone + 1}</span>
-              <button
-                type="button"
-                class="btn-nudge"
-                onclick="nudgeSubjectPosition(event, '${sub.id}', -1)"
-                ${indexInZone === 0 ? "disabled" : ""}
-                title="Subir na ordem"
-              >↑</button>
-              <button
-                type="button"
-                class="btn-nudge"
-                onclick="nudgeSubjectPosition(event, '${sub.id}', 1)"
-                ${indexInZone === zoneLength - 1 ? "disabled" : ""}
-                title="Descer na ordem"
-              >↓</button>
+              <span class="card-weight">Ordem ${indexInZone + 1}</span>
               <button
                 type="button"
                 class="btn-move-zone"
@@ -1512,7 +1489,7 @@
         focusGrid.innerHTML = `<div class="empty-zone-msg">Arraste alguma matéria para cá ou use o botão "Foco" para escolher o que estudar agora.</div>`;
       } else {
         focusSubjects.forEach((sub, idx) => {
-          focusGrid.appendChild(createSubjectCard(sub, "focus", idx, focusSubjects.length, hiddenId));
+          focusGrid.appendChild(createSubjectCard(sub, "focus", idx, hiddenId));
         });
       }
 
@@ -1520,7 +1497,7 @@
         waitingGrid.innerHTML = `<div class="empty-zone-msg">Nenhuma matéria em espera no momento.</div>`;
       } else {
         waitingSubjects.forEach((sub, idx) => {
-          waitingGrid.appendChild(createSubjectCard(sub, "waiting", idx, waitingSubjects.length, hiddenId));
+          waitingGrid.appendChild(createSubjectCard(sub, "waiting", idx, hiddenId));
         });
       }
 
