@@ -125,7 +125,7 @@
     }
 
     .section-header {
-      margin-bottom: 18px;
+      margin-bottom: 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -140,23 +140,66 @@
       color: var(--accent);
     }
 
+    .section-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
     .blocks-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
       gap: 18px;
-      margin-bottom: 42px;
+      margin-bottom: 38px;
+      min-height: 115px;
+      padding: 12px;
+      border-radius: 16px;
+      border: 1px dashed rgba(148, 163, 184, 0.22);
+      background: rgba(255, 255, 255, 0.01);
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .blocks-grid.drag-over {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.06);
+    }
+
+    .empty-zone-msg {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      color: var(--text-muted);
+      font-size: 0.86rem;
+      text-align: center;
     }
 
     .subject-card {
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 22px;
-      cursor: pointer;
-      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+      padding: 20px 22px;
+      cursor: grab;
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, opacity 0.18s ease;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .subject-card:active {
+      cursor: grabbing;
+    }
+
+    .subject-card.dragging {
+      opacity: 0.45;
+      transform: scale(0.98);
+    }
+
+    .subject-card.drop-target {
+      border-color: var(--yellow);
+      box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.35);
     }
 
     .subject-card:hover {
@@ -172,8 +215,9 @@
     .card-top {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
-      margin-bottom: 14px;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
     }
 
     .card-tag {
@@ -191,20 +235,43 @@
       color: var(--accent);
     }
 
+    .card-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .card-weight {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--text-muted);
       font-weight: 600;
     }
 
+    .btn-move-zone {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .btn-move-zone:hover {
+      color: var(--text-primary);
+      border-color: var(--accent);
+    }
+
     .subject-card h3 {
-      font-size: 1.18rem;
+      font-size: 1.16rem;
       margin-bottom: 8px;
       color: var(--text-primary);
     }
 
     .subject-card p {
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       color: var(--text-secondary);
       line-height: 1.45;
       margin-bottom: 18px;
@@ -214,14 +281,29 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       font-size: 0.82rem;
       color: var(--text-secondary);
       border-top: 1px solid rgba(255,255,255,0.06);
       padding-top: 12px;
     }
 
+    .card-progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-pct {
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 0.8rem;
+      min-width: 34px;
+      text-align: right;
+    }
+
     .mini-bar {
-      width: 90px;
+      width: 76px;
       height: 6px;
       background: #233044;
       border-radius: 999px;
@@ -534,13 +616,15 @@
   <main class="home-container" id="home-view">
     <div class="section-header">
       <h2>Matérias em Foco</h2>
+      <span class="section-hint">Arraste os cartões para organizar ou enviar para espera</span>
     </div>
-    <div class="blocks-grid" id="priority-grid"></div>
+    <div class="blocks-grid" id="focus-grid" data-zone="focus"></div>
 
     <div class="section-header">
-      <h2>Direitos e Legislação</h2>
+      <h2>Matérias em Espera</h2>
+      <span class="section-hint">Arraste para cima quando quiser iniciar uma disciplina</span>
     </div>
-    <div class="blocks-grid" id="secondary-grid"></div>
+    <div class="blocks-grid" id="waiting-grid" data-zone="waiting"></div>
   </main>
 
   <section class="study-workspace" id="study-view">
@@ -563,9 +647,8 @@
       {
         id: "informatica",
         nome: "Informática",
-        prioridade: true,
-        peso: "Prioridade 1",
-        descricao: "Assuntos adicionados conforme o seu ritmo de estudo.",
+        zonaPadrao: "focus",
+        descricao: "Sistemas operacionais, redes, segurança da informação e ferramentas do edital.",
         assuntos: [
           {
             titulo: "Sistemas Operacionais — Windows e Linux",
@@ -577,9 +660,8 @@
       {
         id: "contabilidade",
         nome: "Contabilidade Geral",
-        prioridade: true,
-        peso: "Prioridade 2",
-        descricao: "Assuntos adicionados conforme o seu ritmo de estudo.",
+        zonaPadrao: "focus",
+        descricao: "Patrimônio, fatos contábeis, demonstrações e normas vigentes.",
         assuntos: [
           {
             titulo: "Conceito, Objeto, Objetivos, Finalidade, Usuários, Campo de Aplicação, Classificação e Base Legal",
@@ -596,9 +678,8 @@
       {
         id: "portugues",
         nome: "Língua Portuguesa",
-        prioridade: true,
-        peso: "Prioridade 3",
-        descricao: "Assuntos adicionados conforme o seu ritmo de estudo.",
+        zonaPadrao: "focus",
+        descricao: "Compreensão e interpretação de textos, gramática aplicada e redação.",
         assuntos: [
           {
             titulo: "Fonologia: Fonemas, Encontros Vocálicos e Dígrafos",
@@ -615,9 +696,8 @@
       {
         id: "rlm",
         nome: "Raciocínio Lógico",
-        prioridade: true,
-        peso: "Prioridade 4",
-        descricao: "Assuntos adicionados conforme o seu ritmo de estudo.",
+        zonaPadrao: "focus",
+        descricao: "Lógica proposicional, argumentação, conjuntos, contagem e probabilidades.",
         assuntos: [
           {
             titulo: "Sentenças, Proposições, Conectivos Lógicos e Tabelas-Verdade",
@@ -629,9 +709,8 @@
       {
         id: "estatistica",
         nome: "Estatística",
-        prioridade: true,
-        peso: "Prioridade 5",
-        descricao: "Assuntos adicionados conforme o seu ritmo de estudo.",
+        zonaPadrao: "focus",
+        descricao: "Estatística descritiva, distribuições, inferência e análise de dados.",
         assuntos: [
           {
             titulo: "Média, Moda, Mediana, Quartis e Boxplot",
@@ -656,53 +735,65 @@
       {
         id: "constitucional",
         nome: "Direito Constitucional",
-        prioridade: false,
-        peso: "Próxima etapa",
-        descricao: "Será preenchido conforme você avançar.",
+        zonaPadrao: "waiting",
+        descricao: "Direitos e garantias fundamentais, organização do Estado e dos Poderes.",
         assuntos: []
       },
       {
         id: "administrativo",
         nome: "Direito Administrativo",
-        prioridade: false,
-        peso: "Próxima etapa",
-        descricao: "Será preenchido conforme você avançar.",
+        zonaPadrao: "waiting",
+        descricao: "Atos administrativos, poderes, organização administrativa, licitações e agentes.",
         assuntos: []
       },
       {
         id: "penal",
         nome: "Direito Penal",
-        prioridade: false,
-        peso: "Próxima etapa",
-        descricao: "Será preenchido conforme você avançar.",
+        zonaPadrao: "waiting",
+        descricao: "Aplicação da lei penal, crime, imputabilidade, penas e crimes contra a Administração.",
         assuntos: []
       },
       {
         id: "processual-penal",
         nome: "Direito Processual Penal",
-        prioridade: false,
-        peso: "Próxima etapa",
-        descricao: "Será preenchido conforme você avançar.",
+        zonaPadrao: "waiting",
+        descricao: "Inquérito policial, ação penal, provas, prisões, liberdade e nulidades.",
         assuntos: []
       },
       {
         id: "legislacao-dh",
         nome: "Legislação Especial & Direitos Humanos",
-        prioridade: false,
-        peso: "Próxima etapa",
-        descricao: "Será preenchido conforme você avançar.",
+        zonaPadrao: "waiting",
+        descricao: "Leis penais especiais cobradas no edital e normas de direitos humanos.",
         assuntos: []
       }
     ];
 
-    const STORAGE_KEY = "estudos_pf_v3";
+    const STORAGE_KEY = "estudos_pf_v4";
     let userState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
       completed: {},
-      notes: {}
+      notes: {},
+      zones: {},
+      order: []
     };
+
+    function syncSubjectsState() {
+      const allIds = ESTUDOS_PF.map(s => s.id);
+      ESTUDOS_PF.forEach(s => {
+        if (!userState.zones[s.id]) {
+          userState.zones[s.id] = s.zonaPadrao;
+        }
+      });
+      const existingOrder = (userState.order || []).filter(id => allIds.includes(id));
+      const missingIds = allIds.filter(id => !existingOrder.includes(id));
+      userState.order = [...existingOrder, ...missingIds];
+    }
+
+    syncSubjectsState();
 
     let currentSubjectId = null;
     let currentTopicIndex = 0;
+    let draggedSubjectId = null;
 
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(userState));
@@ -722,47 +813,181 @@
       document.getElementById("global-progress").textContent = `${pct}% (${done}/${total})`;
     }
 
-    function renderHome() {
-      const priorityGrid = document.getElementById("priority-grid");
-      const secondaryGrid = document.getElementById("secondary-grid");
-      priorityGrid.innerHTML = "";
-      secondaryGrid.innerHTML = "";
+    function getOrderedSubjectsByZone(zone) {
+      return userState.order
+        .filter(id => userState.zones[id] === zone)
+        .map(id => ESTUDOS_PF.find(s => s.id === id))
+        .filter(Boolean);
+    }
 
-      ESTUDOS_PF.forEach(sub => {
-        const total = sub.assuntos.length;
-        const done = sub.assuntos.filter((_, i) => userState.completed[`${sub.id}-${i}`]).length;
-        const pct = total ? Math.round((done / total) * 100) : 0;
+    function moveSubjectToZone(subjectId, targetZone, beforeSubjectId = null) {
+      if (!subjectId) return;
+      userState.zones[subjectId] = targetZone;
 
-        const card = document.createElement("div");
-        card.className = `subject-card ${sub.prioridade ? "priority" : ""}`;
-        card.onclick = () => openSubject(sub.id);
-
-        card.innerHTML = `
-          <div>
-            <div class="card-top">
-              <span class="card-tag">${sub.prioridade ? "Ciclo Atual" : "Depois"}</span>
-              <span class="card-weight">${sub.peso}</span>
-            </div>
-            <h3>${sub.nome}</h3>
-            <p>${sub.descricao}</p>
-          </div>
-          <div class="card-footer">
-            <span>${total === 0 ? "Sem assuntos ainda" : `${done}/${total} assuntos`}</span>
-            <div class="mini-bar">
-              <div class="mini-bar-fill" style="width: ${pct}%"></div>
-            </div>
-          </div>
-        `;
-
-        if (sub.prioridade) {
-          priorityGrid.appendChild(card);
+      const withoutDragged = userState.order.filter(id => id !== subjectId);
+      if (beforeSubjectId && beforeSubjectId !== subjectId) {
+        const idx = withoutDragged.indexOf(beforeSubjectId);
+        if (idx !== -1) {
+          withoutDragged.splice(idx, 0, subjectId);
         } else {
-          secondaryGrid.appendChild(card);
+          withoutDragged.push(subjectId);
+        }
+      } else {
+        const zoneIndices = withoutDragged
+          .map((id, i) => (userState.zones[id] === targetZone ? i : -1))
+          .filter(i => i !== -1);
+        if (zoneIndices.length > 0) {
+          withoutDragged.splice(zoneIndices[zoneIndices.length - 1] + 1, 0, subjectId);
+        } else {
+          withoutDragged.push(subjectId);
+        }
+      }
+
+      userState.order = withoutDragged;
+      saveState();
+      renderHome();
+    }
+
+    function toggleZoneButton(e, subjectId) {
+      e.stopPropagation();
+      const currentZone = userState.zones[subjectId];
+      const nextZone = currentZone === "focus" ? "waiting" : "focus";
+      moveSubjectToZone(subjectId, nextZone);
+    }
+
+    function createSubjectCard(sub, zone, indexInZone) {
+      const total = sub.assuntos.length;
+      const done = sub.assuntos.filter((_, i) => userState.completed[`${sub.id}-${i}`]).length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      const isFocus = zone === "focus";
+
+      const card = document.createElement("div");
+      card.className = `subject-card ${isFocus ? "priority" : ""}`;
+      card.draggable = true;
+      card.dataset.id = sub.id;
+      card.onclick = () => openSubject(sub.id);
+
+      card.addEventListener("dragstart", (e) => {
+        draggedSubjectId = sub.id;
+        card.classList.add("dragging");
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", sub.id);
+      });
+
+      card.addEventListener("dragend", () => {
+        draggedSubjectId = null;
+        card.classList.remove("dragging");
+        document.querySelectorAll(".drop-target").forEach(el => el.classList.remove("drop-target"));
+        document.querySelectorAll(".drag-over").forEach(el => el.classList.remove("drag-over"));
+      });
+
+      card.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        if (draggedSubjectId && draggedSubjectId !== sub.id) {
+          document.querySelectorAll(".drop-target").forEach(el => el.classList.remove("drop-target"));
+          card.classList.add("drop-target");
         }
       });
 
+      card.addEventListener("drop", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const sourceId = draggedSubjectId || e.dataTransfer.getData("text/plain");
+        card.classList.remove("drop-target");
+        document.querySelectorAll(".drag-over").forEach(el => el.classList.remove("drag-over"));
+        if (sourceId && sourceId !== sub.id) {
+          moveSubjectToZone(sourceId, zone, sub.id);
+        }
+      });
+
+      const countLabel = total === 0
+        ? "0 assuntos"
+        : `${done}/${total} ${total === 1 ? "assunto" : "assuntos"}`;
+
+      card.innerHTML = `
+        <div>
+          <div class="card-top">
+            <span class="card-tag">${isFocus ? "Ciclo Atual" : "Próxima etapa"}</span>
+            <div class="card-controls">
+              <span class="card-weight">Ordem ${indexInZone + 1}</span>
+              <button
+                type="button"
+                class="btn-move-zone"
+                onclick="toggleZoneButton(event, '${sub.id}')"
+                title="${isFocus ? "Mover para Matérias em Espera" : "Mover para Matérias em Foco"}"
+              >
+                ${isFocus ? "↓ Espera" : "↑ Foco"}
+              </button>
+            </div>
+          </div>
+          <h3>${sub.nome}</h3>
+          <p>${sub.descricao}</p>
+        </div>
+        <div class="card-footer">
+          <span>${countLabel}</span>
+          <div class="card-progress-wrap">
+            <div class="mini-bar">
+              <div class="mini-bar-fill" style="width: ${pct}%"></div>
+            </div>
+            <span class="card-pct">${pct}%</span>
+          </div>
+        </div>
+      `;
+
+      return card;
+    }
+
+    function setupDropZone(gridEl, zone) {
+      gridEl.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        gridEl.classList.add("drag-over");
+      });
+
+      gridEl.addEventListener("dragleave", (e) => {
+        if (!gridEl.contains(e.relatedTarget)) {
+          gridEl.classList.remove("drag-over");
+        }
+      });
+
+      gridEl.addEventListener("drop", (e) => {
+        e.preventDefault();
+        gridEl.classList.remove("drag-over");
+        const sourceId = draggedSubjectId || e.dataTransfer.getData("text/plain");
+        if (sourceId) {
+          moveSubjectToZone(sourceId, zone);
+        }
+      });
+    }
+
+    function renderHome() {
+      syncSubjectsState();
+      const focusGrid = document.getElementById("focus-grid");
+      const waitingGrid = document.getElementById("waiting-grid");
+      focusGrid.innerHTML = "";
+      waitingGrid.innerHTML = "";
+
+      const focusSubjects = getOrderedSubjectsByZone("focus");
+      const waitingSubjects = getOrderedSubjectsByZone("waiting");
+
+      if (focusSubjects.length === 0) {
+        focusGrid.innerHTML = `<div class="empty-zone-msg">Arraste alguma matéria para cá ou use o botão "↑ Foco" para escolher o que estudar agora.</div>`;
+      } else {
+        focusSubjects.forEach((sub, idx) => {
+          focusGrid.appendChild(createSubjectCard(sub, "focus", idx));
+        });
+      }
+
+      if (waitingSubjects.length === 0) {
+        waitingGrid.innerHTML = `<div class="empty-zone-msg">Nenhuma matéria em espera no momento.</div>`;
+      } else {
+        waitingSubjects.forEach((sub, idx) => {
+          waitingGrid.appendChild(createSubjectCard(sub, "waiting", idx));
+        });
+      }
+
+      const orderedAll = [...focusSubjects, ...waitingSubjects];
       const switcher = document.getElementById("subject-switcher");
-      switcher.innerHTML = ESTUDOS_PF.map(s => `<option value="${s.id}">${s.nome}</option>`).join("");
+      switcher.innerHTML = orderedAll.map(s => `<option value="${s.id}">${s.nome}</option>`).join("");
     }
 
     function showHome() {
@@ -797,7 +1022,7 @@
       if (!subject.assuntos.length) {
         listEl.innerHTML = `
           <div class="empty-topics">
-            Nenhum assunto adicionado em <strong>${subject.nome}</strong> ainda. Quando você mandar o PDF ou o assunto que estudou aqui no chat, eu coloco ele aqui.
+            Nenhum assunto cadastrado em <strong>${subject.nome}</strong> ainda. Envie o material aqui no chat quando quiser incluir o primeiro assunto.
           </div>
         `;
         document.getElementById("drawer-count").textContent = "0 assuntos";
@@ -860,9 +1085,9 @@
         viewer.innerHTML = `
           <div class="topic-detail-card">
             <div class="detail-breadcrumb">${subject.nome}</div>
-            <h2 class="detail-title">Matéria pronta para receber seus assuntos</h2>
+            <h2 class="detail-title">Disciplina sem assuntos cadastrados</h2>
             <p style="color: var(--text-secondary); line-height: 1.5;">
-              Manda aqui no chat o PDF ou o assunto que você estudou nessa matéria que eu já deixo organizado na lista da esquerda.
+              Envie aqui no chat o PDF ou o assunto desta disciplina para adicionarmos à lista de estudos.
             </p>
           </div>
         `;
@@ -921,6 +1146,8 @@
       saveState();
     }
 
+    setupDropZone(document.getElementById("focus-grid"), "focus");
+    setupDropZone(document.getElementById("waiting-grid"), "waiting");
     updateGlobalProgress();
     renderHome();
   </script>
