@@ -14,6 +14,7 @@
       --accent: #38bdf8;
       --accent-soft: rgba(56, 189, 248, 0.14);
       --yellow: #facc15;
+      --yellow-soft: rgba(250, 204, 21, 0.14);
       --blue: #3b82f6;
       --blue-soft: rgba(59, 130, 246, 0.16);
       --emerald: #10b981;
@@ -83,23 +84,27 @@
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
-    .btn-home {
+    .btn-home, .btn-util {
       background: var(--bg-card);
       color: var(--text-primary);
       border: 1px solid var(--border);
-      padding: 8px 14px;
+      padding: 7px 12px;
       border-radius: 8px;
       cursor: pointer;
-      font-size: 0.88rem;
+      font-size: 0.82rem;
       font-weight: 600;
       transition: 0.2s;
+    }
+
+    .btn-home {
       display: none;
     }
 
-    .btn-home:hover {
+    .btn-home:hover, .btn-util:hover {
       border-color: var(--accent);
       color: var(--accent);
     }
@@ -263,10 +268,38 @@
       border-color: var(--accent);
     }
 
-    .subject-card h3 {
-      font-size: 1.16rem;
+    .card-title-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
       margin-bottom: 8px;
+    }
+
+    .subject-card h3 {
+      font-size: 1.14rem;
+      line-height: 1.3;
       color: var(--text-primary);
+    }
+
+    .exam-weight-badge {
+      flex-shrink: 0;
+      background: var(--yellow-soft);
+      color: var(--yellow);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      white-space: nowrap;
+      line-height: 1.2;
+      text-align: right;
+    }
+
+    .exam-weight-badge.low-weight {
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--text-secondary);
+      border-color: rgba(148, 163, 184, 0.25);
     }
 
     .subject-card p {
@@ -653,14 +686,17 @@
 
     <div class="header-actions">
       <div class="progress-pill">Progresso Geral: <strong id="global-progress">0%</strong></div>
-      <button class="btn-home" id="btn-back-home" onclick="showHome()">← Todas as Matérias</button>
+      <button type="button" class="btn-util" onclick="exportProgressBackup()" title="Baixar backup do progresso">Exportar</button>
+      <button type="button" class="btn-util" onclick="document.getElementById('import-file-input').click()" title="Restaurar backup de progresso">Importar</button>
+      <input type="file" id="import-file-input" accept="application/json" style="display:none" onchange="importProgressBackup(event)" />
+      <button type="button" class="btn-home" id="btn-back-home" onclick="showHome()">← Todas as Matérias</button>
     </div>
   </header>
 
   <main class="home-container" id="home-view">
     <div class="section-header">
       <h2>Matérias em Foco</h2>
-      <span class="section-hint">Arraste os cartões para reordenar ou mover para espera</span>
+      <span class="section-hint">Base PF 2025 (120 questões) • Arraste os cartões para reordenar ou mover para espera</span>
     </div>
     <div class="blocks-grid" id="focus-grid" data-zone="focus"></div>
 
@@ -692,6 +728,9 @@
       {
         id: "informatica",
         nome: "Informática",
+        blocoEdital: "Bloco II",
+        questoesEdital: 36,
+        pesoPercentual: "30%",
         zonaPadrao: "focus",
         descricao: "Sistemas operacionais, redes, segurança da informação e ferramentas do edital.",
         assuntos: [
@@ -706,6 +745,9 @@
       {
         id: "contabilidade",
         nome: "Contabilidade Geral",
+        blocoEdital: "Bloco III",
+        questoesEdital: 24,
+        pesoPercentual: "20%",
         zonaPadrao: "focus",
         descricao: "Patrimônio, fatos contábeis, demonstrações e normas vigentes.",
         assuntos: [
@@ -725,6 +767,9 @@
       {
         id: "portugues",
         nome: "Língua Portuguesa",
+        blocoEdital: "Bloco I",
+        questoesEdital: 10,
+        pesoPercentual: "8,3%",
         zonaPadrao: "focus",
         descricao: "Compreensão e interpretação de textos, gramática aplicada e redação.",
         assuntos: [
@@ -744,6 +789,9 @@
       {
         id: "rlm",
         nome: "Raciocínio Lógico",
+        blocoEdital: "Bloco I",
+        questoesEdital: 8,
+        pesoPercentual: "6,7%",
         zonaPadrao: "focus",
         descricao: "Lógica proposicional, argumentação, conjuntos, contagem e probabilidades.",
         assuntos: [
@@ -758,6 +806,9 @@
       {
         id: "estatistica",
         nome: "Estatística",
+        blocoEdital: "Bloco I",
+        questoesEdital: 8,
+        pesoPercentual: "6,7%",
         zonaPadrao: "focus",
         descricao: "Estatística descritiva, distribuições, inferência e análise de dados.",
         assuntos: [
@@ -785,6 +836,9 @@
       {
         id: "constitucional",
         nome: "Direito Constitucional",
+        blocoEdital: "Bloco I",
+        questoesEdital: 6,
+        pesoPercentual: "5%",
         zonaPadrao: "waiting",
         descricao: "Direitos e garantias fundamentais, organização do Estado e dos Poderes.",
         assuntos: []
@@ -792,6 +846,9 @@
       {
         id: "administrativo",
         nome: "Direito Administrativo",
+        blocoEdital: "Bloco I",
+        questoesEdital: 6,
+        pesoPercentual: "5%",
         zonaPadrao: "waiting",
         descricao: "Atos administrativos, poderes, organização administrativa, licitações e agentes.",
         assuntos: []
@@ -799,6 +856,9 @@
       {
         id: "penal",
         nome: "Direito Penal",
+        blocoEdital: "Bloco I",
+        questoesEdital: 4,
+        pesoPercentual: "3,3%",
         zonaPadrao: "waiting",
         descricao: "Aplicação da lei penal, crime, imputabilidade, penas e crimes contra a Administração.",
         assuntos: []
@@ -806,32 +866,80 @@
       {
         id: "processual-penal",
         nome: "Direito Processual Penal",
+        blocoEdital: "Bloco I",
+        questoesEdital: 2,
+        pesoPercentual: "1,7%",
         zonaPadrao: "waiting",
         descricao: "Inquérito policial, ação penal, provas, prisões, liberdade e nulidades.",
         assuntos: []
       },
       {
         id: "legislacao-dh",
-        nome: "Legislação Especial & Direitos Humanos",
+        nome: "Legislação Especial",
+        blocoEdital: "Bloco I",
+        questoesEdital: 10,
+        pesoPercentual: "8,3%",
         zonaPadrao: "waiting",
-        descricao: "Leis penais especiais cobradas no edital e normas de direitos humanos.",
+        descricao: "Leis penais especiais cobradas no edital da Polícia Federal.",
+        assuntos: []
+      },
+      {
+        id: "direitos-humanos",
+        nome: "Direitos Humanos",
+        blocoEdital: "Bloco I",
+        questoesEdital: 6,
+        pesoPercentual: "5%",
+        zonaPadrao: "waiting",
+        descricao: "Direitos humanos na Constituição e tratados internacionais aplicados à segurança pública.",
         assuntos: []
       }
     ];
 
-    const STORAGE_KEY = "estudos_pf_v9";
-    let userState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
-      completed: {},
-      notes: {},
-      zones: {},
-      order: [],
-      topicOrder: {}
-    };
+    const STORAGE_KEY = "estudos_pf_estado_principal";
+    const LEGACY_KEYS = ["estudos_pf_v9", "estudos_pf_v8", "estudos_pf_v7"];
+
+    function loadInitialState() {
+      const rawCurrent = localStorage.getItem(STORAGE_KEY);
+      if (rawCurrent) {
+        try {
+          return JSON.parse(rawCurrent);
+        } catch (_) {}
+      }
+
+      for (const oldKey of LEGACY_KEYS) {
+        const rawOld = localStorage.getItem(oldKey);
+        if (rawOld) {
+          try {
+            const parsed = JSON.parse(rawOld);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+            return parsed;
+          } catch (_) {}
+        }
+      }
+
+      return {
+        completed: {},
+        notes: {},
+        zones: {},
+        order: [],
+        topicOrder: {}
+      };
+    }
+
+    let userState = loadInitialState();
 
     function syncSubjectsState() {
+      if (!userState || typeof userState !== "object") {
+        userState = { completed: {}, notes: {}, zones: {}, order: [], topicOrder: {} };
+      }
+      userState.completed = userState.completed || {};
+      userState.notes = userState.notes || {};
+      userState.zones = userState.zones || {};
+      userState.topicOrder = userState.topicOrder || {};
+
       const allIds = ESTUDOS_PF.map(s => s.id);
       ESTUDOS_PF.forEach(s => {
-        if (!userState.zones[s.id]) {
+        if (userState.zones[s.id] !== "focus" && userState.zones[s.id] !== "waiting") {
           userState.zones[s.id] = s.zonaPadrao;
         }
         const topicIds = s.assuntos.map(t => t.uid);
@@ -856,6 +964,44 @@
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(userState));
       updateGlobalProgress();
+    }
+
+    function exportProgressBackup() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        state: userState
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "backup-estudos-pf.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importProgressBackup(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || "{}"));
+          const importedState = parsed.state || parsed;
+          if (!importedState || typeof importedState !== "object") return;
+          userState = importedState;
+          syncSubjectsState();
+          saveState();
+          if (currentSubjectId && document.getElementById("study-view").classList.contains("active")) {
+            renderTopicsDrawer(null);
+            renderTopicDetail();
+          } else {
+            renderHome(null);
+          }
+        } catch (_) {}
+      };
+      reader.readAsText(file);
+      event.target.value = "";
     }
 
     function updateGlobalProgress() {
@@ -909,6 +1055,7 @@
       }
 
       userState.order = withoutDragged;
+      saveState();
       renderHome(subjectId);
     }
 
@@ -929,6 +1076,7 @@
       }
 
       userState.topicOrder[subjectId] = filtered;
+      saveState();
       renderTopicsDrawer(sourceUid);
       renderTopicDetail();
     }
@@ -938,7 +1086,6 @@
       const currentZone = userState.zones[subjectId];
       const nextZone = currentZone === "focus" ? "waiting" : "focus";
       applySubjectOrder(subjectId, nextZone, null, false);
-      saveState();
     }
 
     function clearAimHighlights() {
@@ -965,8 +1112,7 @@
           height: rect.height,
           started: false,
           clone: null,
-          pendingAction: null,
-          lastTargetId: null
+          pendingAction: null
         };
       });
     }
@@ -1127,6 +1273,10 @@
       if (wasDragging) {
         suppressNextClick = true;
         saveState();
+        renderHome(null);
+        if (currentSubjectId && document.getElementById("study-view").classList.contains("active")) {
+          renderTopicsDrawer(null);
+        }
         setTimeout(() => {
           suppressNextClick = false;
         }, 0);
@@ -1142,6 +1292,8 @@
       const done = sub.assuntos.filter(t => userState.completed[t.uid]).length;
       const pct = total ? Math.round((done / total) * 100) : 0;
       const isFocus = zone === "focus";
+      const qLabel = sub.questoesEdital === 1 ? "1 questão" : `${sub.questoesEdital} questões`;
+      const isLowWeight = sub.questoesEdital <= 6;
 
       const card = document.createElement("div");
       card.className = `subject-card ${isFocus ? "priority" : ""} ${hiddenId === sub.id ? "source-hidden" : ""}`;
@@ -1158,7 +1310,7 @@
       card.innerHTML = `
         <div>
           <div class="card-top">
-            <span class="card-tag">${isFocus ? "Ciclo Atual" : "Próxima etapa"}</span>
+            <span class="card-tag">${sub.blocoEdital} • ${isFocus ? "Foco" : "Espera"}</span>
             <div class="card-controls">
               <span class="card-weight">Ordem ${indexInZone + 1}</span>
               <button
@@ -1171,7 +1323,12 @@
               </button>
             </div>
           </div>
-          <h3>${sub.nome}</h3>
+          <div class="card-title-row">
+            <h3>${sub.nome}</h3>
+            <span class="exam-weight-badge ${isLowWeight ? "low-weight" : ""}" title="Peso na prova objetiva PF (120 itens)">
+              ${qLabel} • ${sub.pesoPercentual}
+            </span>
+          </div>
           <p>${sub.descricao}</p>
         </div>
         <div class="card-footer">
@@ -1217,7 +1374,9 @@
 
       const orderedAll = [...focusSubjects, ...waitingSubjects];
       const switcher = document.getElementById("subject-switcher");
-      switcher.innerHTML = orderedAll.map(s => `<option value="${s.id}">${s.nome}</option>`).join("");
+      switcher.innerHTML = orderedAll
+        .map(s => `<option value="${s.id}">${s.nome} (${s.questoesEdital} q. • ${s.pesoPercentual})</option>`)
+        .join("");
     }
 
     function showHome() {
@@ -1329,7 +1488,7 @@
       if (!orderedTopics.length) {
         viewer.innerHTML = `
           <div class="topic-detail-card">
-            <div class="detail-breadcrumb">${subject.nome}</div>
+            <div class="detail-breadcrumb">${subject.nome} • ${subject.blocoEdital} (${subject.questoesEdital} questões / ${subject.pesoPercentual})</div>
             <h2 class="detail-title">Disciplina sem assuntos cadastrados</h2>
             <p style="color: var(--text-secondary); line-height: 1.5;">
               Envie aqui no chat o PDF ou o assunto desta disciplina para adicionarmos à lista de estudos.
@@ -1354,7 +1513,7 @@
 
       viewer.innerHTML = `
         <div class="topic-detail-card">
-          <div class="detail-breadcrumb">${subject.nome}</div>
+          <div class="detail-breadcrumb">${subject.nome} • ${subject.blocoEdital} (${subject.questoesEdital} questões / ${subject.pesoPercentual})</div>
           <h2 class="detail-title">${topic.titulo}</h2>
 
           <div class="materials-grid">
