@@ -180,7 +180,7 @@
       border-radius: 14px;
       padding: 20px 22px;
       cursor: grab;
-      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, opacity 0.18s ease;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, background 0.18s ease, opacity 0.18s ease;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -364,10 +364,23 @@
       color: var(--text-secondary);
     }
 
+    .drawer-subhint {
+      margin-top: 8px;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
     .topics-list {
       overflow-y: auto;
       flex: 1;
       padding: 12px;
+      border: 1px dashed transparent;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .topics-list.drag-over {
+      border-color: rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.04);
     }
 
     .topic-item {
@@ -375,12 +388,30 @@
       border-radius: 10px;
       border: 1px solid transparent;
       margin-bottom: 8px;
-      cursor: pointer;
-      transition: 0.15s;
+      cursor: grab;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
       display: flex;
       align-items: flex-start;
       gap: 10px;
       background: rgba(255, 255, 255, 0.02);
+      user-select: none;
+    }
+
+    .topic-item:active {
+      cursor: grabbing;
+    }
+
+    .topic-item.dragging {
+      opacity: 0.45;
+      transform: scale(0.98);
+    }
+
+    .topic-item.drop-target-top {
+      border-top: 2px solid var(--yellow);
+    }
+
+    .topic-item.drop-target-bottom {
+      border-bottom: 2px solid var(--yellow);
     }
 
     .topic-item:hover {
@@ -391,6 +422,14 @@
     .topic-item.selected {
       background: var(--bg-card-hover);
       border-color: var(--accent);
+    }
+
+    .topic-drag-handle {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      line-height: 1.4;
+      padding-top: 1px;
+      flex-shrink: 0;
     }
 
     .topic-check {
@@ -616,7 +655,7 @@
   <main class="home-container" id="home-view">
     <div class="section-header">
       <h2>Matérias em Foco</h2>
-      <span class="section-hint">Arraste os cartões para organizar ou enviar para espera</span>
+      <span class="section-hint">Arraste os cartões para reordenar ou mover para espera</span>
     </div>
     <div class="blocks-grid" id="focus-grid" data-zone="focus"></div>
 
@@ -635,6 +674,7 @@
           <span id="drawer-count">0 assuntos</span>
           <span id="drawer-done">0 concluídos</span>
         </div>
+        <div class="drawer-subhint">Arraste os assuntos para cima ou para baixo para mudar a ordem</div>
       </div>
       <div class="topics-list" id="topics-list"></div>
     </aside>
@@ -651,6 +691,7 @@
         descricao: "Sistemas operacionais, redes, segurança da informação e ferramentas do edital.",
         assuntos: [
           {
+            uid: "inf-so",
             titulo: "Sistemas Operacionais — Windows e Linux",
             pdfsBrutos: [],
             cadernoDigital: ""
@@ -664,6 +705,7 @@
         descricao: "Patrimônio, fatos contábeis, demonstrações e normas vigentes.",
         assuntos: [
           {
+            uid: "cont-base",
             titulo: "Conceito, Objeto, Objetivos, Finalidade, Usuários, Campo de Aplicação, Classificação e Base Legal",
             pdfsBrutos: [
               {
@@ -682,6 +724,7 @@
         descricao: "Compreensão e interpretação de textos, gramática aplicada e redação.",
         assuntos: [
           {
+            uid: "port-fonologia",
             titulo: "Fonologia: Fonemas, Encontros Vocálicos e Dígrafos",
             pdfsBrutos: [
               {
@@ -700,6 +743,7 @@
         descricao: "Lógica proposicional, argumentação, conjuntos, contagem e probabilidades.",
         assuntos: [
           {
+            uid: "rlm-logica",
             titulo: "Sentenças, Proposições, Conectivos Lógicos e Tabelas-Verdade",
             pdfsBrutos: [],
             cadernoDigital: "https://drive.google.com/file/d/1J1UGOFhVL_59okxRNQuFGDHBuE4B8WWU/view?usp=drive_link"
@@ -713,6 +757,7 @@
         descricao: "Estatística descritiva, distribuições, inferência e análise de dados.",
         assuntos: [
           {
+            uid: "est-medidas",
             titulo: "Média, Moda, Mediana, Quartis e Boxplot",
             pdfsBrutos: [
               {
@@ -769,12 +814,13 @@
       }
     ];
 
-    const STORAGE_KEY = "estudos_pf_v4";
+    const STORAGE_KEY = "estudos_pf_v5";
     let userState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
       completed: {},
       notes: {},
       zones: {},
-      order: []
+      order: [],
+      topicOrder: {}
     };
 
     function syncSubjectsState() {
@@ -783,6 +829,10 @@
         if (!userState.zones[s.id]) {
           userState.zones[s.id] = s.zonaPadrao;
         }
+        const topicIds = s.assuntos.map(t => t.uid);
+        const savedTopics = (userState.topicOrder[s.id] || []).filter(uid => topicIds.includes(uid));
+        const missingTopics = topicIds.filter(uid => !savedTopics.includes(uid));
+        userState.topicOrder[s.id] = [...savedTopics, ...missingTopics];
       });
       const existingOrder = (userState.order || []).filter(id => allIds.includes(id));
       const missingIds = allIds.filter(id => !existingOrder.includes(id));
@@ -792,8 +842,9 @@
     syncSubjectsState();
 
     let currentSubjectId = null;
-    let currentTopicIndex = 0;
+    let currentTopicUid = null;
     let draggedSubjectId = null;
+    let draggedTopicUid = null;
 
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(userState));
@@ -804,13 +855,20 @@
       let total = 0;
       let done = 0;
       ESTUDOS_PF.forEach(sub => {
-        sub.assuntos.forEach((_, idx) => {
+        sub.assuntos.forEach(topic => {
           total++;
-          if (userState.completed[`${sub.id}-${idx}`]) done++;
+          if (userState.completed[topic.uid]) done++;
         });
       });
       const pct = total ? Math.round((done / total) * 100) : 0;
       document.getElementById("global-progress").textContent = `${pct}% (${done}/${total})`;
+    }
+
+    function getOrderedTopics(subject) {
+      const order = userState.topicOrder[subject.id] || subject.assuntos.map(t => t.uid);
+      return order
+        .map(uid => subject.assuntos.find(t => t.uid === uid))
+        .filter(Boolean);
     }
 
     function getOrderedSubjectsByZone(zone) {
@@ -848,6 +906,28 @@
       renderHome();
     }
 
+    function reorderTopic(subjectId, sourceUid, targetUid = null, placeAfter = false) {
+      if (!sourceUid) return;
+      const list = [...(userState.topicOrder[subjectId] || [])];
+      const filtered = list.filter(uid => uid !== sourceUid);
+
+      if (targetUid && targetUid !== sourceUid) {
+        const targetIdx = filtered.indexOf(targetUid);
+        if (targetIdx !== -1) {
+          filtered.splice(placeAfter ? targetIdx + 1 : targetIdx, 0, sourceUid);
+        } else {
+          filtered.push(sourceUid);
+        }
+      } else {
+        filtered.push(sourceUid);
+      }
+
+      userState.topicOrder[subjectId] = filtered;
+      saveState();
+      renderTopicsDrawer();
+      renderTopicDetail();
+    }
+
     function toggleZoneButton(e, subjectId) {
       e.stopPropagation();
       const currentZone = userState.zones[subjectId];
@@ -857,7 +937,7 @@
 
     function createSubjectCard(sub, zone, indexInZone) {
       const total = sub.assuntos.length;
-      const done = sub.assuntos.filter((_, i) => userState.completed[`${sub.id}-${i}`]).length;
+      const done = sub.assuntos.filter(t => userState.completed[t.uid]).length;
       const pct = total ? Math.round((done / total) * 100) : 0;
       const isFocus = zone === "focus";
 
@@ -998,8 +1078,11 @@
     }
 
     function openSubject(subjectId) {
+      syncSubjectsState();
       currentSubjectId = subjectId;
-      currentTopicIndex = 0;
+      const subject = ESTUDOS_PF.find(s => s.id === subjectId);
+      const orderedTopics = getOrderedTopics(subject);
+      currentTopicUid = orderedTopics.length > 0 ? orderedTopics[0].uid : null;
 
       document.getElementById("home-view").style.display = "none";
       document.getElementById("study-view").classList.add("active");
@@ -1014,12 +1097,20 @@
       openSubject(subjectId);
     }
 
+    function clearTopicDropIndicators() {
+      document.querySelectorAll(".drop-target-top, .drop-target-bottom").forEach(el => {
+        el.classList.remove("drop-target-top", "drop-target-bottom");
+      });
+    }
+
     function renderTopicsDrawer() {
       const subject = ESTUDOS_PF.find(s => s.id === currentSubjectId);
       const listEl = document.getElementById("topics-list");
       listEl.innerHTML = "";
 
-      if (!subject.assuntos.length) {
+      const orderedTopics = getOrderedTopics(subject);
+
+      if (!orderedTopics.length) {
         listEl.innerHTML = `
           <div class="empty-topics">
             Nenhum assunto cadastrado em <strong>${subject.nome}</strong> ainda. Envie o material aqui no chat quando quiser incluir o primeiro assunto.
@@ -1030,28 +1121,71 @@
         return;
       }
 
+      if (!currentTopicUid || !orderedTopics.some(t => t.uid === currentTopicUid)) {
+        currentTopicUid = orderedTopics[0].uid;
+      }
+
       let doneCount = 0;
 
-      subject.assuntos.forEach((topic, idx) => {
-        const key = `${subject.id}-${idx}`;
-        const isDone = !!userState.completed[key];
+      orderedTopics.forEach((topic) => {
+        const isDone = !!userState.completed[topic.uid];
         if (isDone) doneCount++;
 
         const item = document.createElement("div");
-        item.className = `topic-item ${idx === currentTopicIndex ? "selected" : ""} ${isDone ? "done" : ""}`;
+        item.className = `topic-item ${topic.uid === currentTopicUid ? "selected" : ""} ${isDone ? "done" : ""}`;
+        item.draggable = true;
+        item.dataset.uid = topic.uid;
+
         item.onclick = (e) => {
           if (e.target.type === "checkbox") return;
-          currentTopicIndex = idx;
+          currentTopicUid = topic.uid;
           renderTopicsDrawer();
           renderTopicDetail();
         };
+
+        item.addEventListener("dragstart", (e) => {
+          draggedTopicUid = topic.uid;
+          item.classList.add("dragging");
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/plain", topic.uid);
+        });
+
+        item.addEventListener("dragend", () => {
+          draggedTopicUid = null;
+          item.classList.remove("dragging");
+          listEl.classList.remove("drag-over");
+          clearTopicDropIndicators();
+        });
+
+        item.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          if (!draggedTopicUid || draggedTopicUid === topic.uid) return;
+          clearTopicDropIndicators();
+          const rect = item.getBoundingClientRect();
+          const after = e.clientY > rect.top + rect.height / 2;
+          item.classList.add(after ? "drop-target-bottom" : "drop-target-top");
+        });
+
+        item.addEventListener("drop", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const sourceUid = draggedTopicUid || e.dataTransfer.getData("text/plain");
+          const rect = item.getBoundingClientRect();
+          const after = e.clientY > rect.top + rect.height / 2;
+          clearTopicDropIndicators();
+          listEl.classList.remove("drag-over");
+          if (sourceUid && sourceUid !== topic.uid) {
+            reorderTopic(subject.id, sourceUid, topic.uid, after);
+          }
+        });
 
         const pdfList = topic.pdfsBrutos || [];
         const hasPdf = pdfList.length > 0;
         const hasNote = topic.cadernoDigital && topic.cadernoDigital.trim() !== "";
 
         item.innerHTML = `
-          <input type="checkbox" class="topic-check" ${isDone ? "checked" : ""} onchange="toggleDone('${key}')" title="Marcar assunto como estudado" />
+          <span class="topic-drag-handle" title="Arraste para reordenar">⋮⋮</span>
+          <input type="checkbox" class="topic-check" ${isDone ? "checked" : ""} onchange="toggleDone('${topic.uid}')" title="Marcar assunto como estudado" />
           <div class="topic-info">
             <span class="topic-title">${topic.titulo}</span>
             <div class="topic-badges">
@@ -1067,12 +1201,34 @@
         listEl.appendChild(item);
       });
 
-      document.getElementById("drawer-count").textContent = `${subject.assuntos.length} assuntos`;
+      document.getElementById("drawer-count").textContent = `${orderedTopics.length} assuntos`;
       document.getElementById("drawer-done").textContent = `${doneCount} concluídos`;
     }
 
-    function toggleDone(key) {
-      userState.completed[key] = !userState.completed[key];
+    function setupTopicsListDropZone() {
+      const listEl = document.getElementById("topics-list");
+      listEl.addEventListener("dragover", (e) => {
+        if (!draggedTopicUid) return;
+        e.preventDefault();
+        listEl.classList.add("drag-over");
+      });
+      listEl.addEventListener("dragleave", (e) => {
+        if (!listEl.contains(e.relatedTarget)) {
+          listEl.classList.remove("drag-over");
+        }
+      });
+      listEl.addEventListener("drop", (e) => {
+        if (!draggedTopicUid) return;
+        e.preventDefault();
+        const sourceUid = draggedTopicUid;
+        listEl.classList.remove("drag-over");
+        clearTopicDropIndicators();
+        reorderTopic(currentSubjectId, sourceUid, null, true);
+      });
+    }
+
+    function toggleDone(uid) {
+      userState.completed[uid] = !userState.completed[uid];
       saveState();
       renderTopicsDrawer();
     }
@@ -1080,8 +1236,9 @@
     function renderTopicDetail() {
       const subject = ESTUDOS_PF.find(s => s.id === currentSubjectId);
       const viewer = document.getElementById("content-viewer");
+      const orderedTopics = getOrderedTopics(subject);
 
-      if (!subject.assuntos.length) {
+      if (!orderedTopics.length) {
         viewer.innerHTML = `
           <div class="topic-detail-card">
             <div class="detail-breadcrumb">${subject.nome}</div>
@@ -1094,11 +1251,12 @@
         return;
       }
 
-      const topic = subject.assuntos[currentTopicIndex];
-      const key = `${subject.id}-${currentTopicIndex}`;
+      const topic = orderedTopics.find(t => t.uid === currentTopicUid) || orderedTopics[0];
+      currentTopicUid = topic.uid;
+
       const pdfList = topic.pdfsBrutos || [];
       const hasNote = topic.cadernoDigital && topic.cadernoDigital.trim() !== "";
-      const savedNote = userState.notes[key] || "";
+      const savedNote = userState.notes[topic.uid] || "";
 
       const pdfButtonsHtml = pdfList.length > 0
         ? `<div class="btn-stack">
@@ -1135,19 +1293,20 @@
 
           <div class="notes-area">
             <label for="quick-note">Anotações rápidas deste assunto (salvo neste navegador):</label>
-            <textarea id="quick-note" placeholder="Escreva aqui pontos importantes ou revisões..." oninput="saveQuickNote('${key}', this.value)">${savedNote}</textarea>
+            <textarea id="quick-note" placeholder="Escreva aqui pontos importantes ou revisões..." oninput="saveQuickNote('${topic.uid}', this.value)">${savedNote}</textarea>
           </div>
         </div>
       `;
     }
 
-    function saveQuickNote(key, text) {
-      userState.notes[key] = text;
+    function saveQuickNote(uid, text) {
+      userState.notes[uid] = text;
       saveState();
     }
 
     setupDropZone(document.getElementById("focus-grid"), "focus");
     setupDropZone(document.getElementById("waiting-grid"), "waiting");
+    setupTopicsListDropZone();
     updateGlobalProgress();
     renderHome();
   </script>
