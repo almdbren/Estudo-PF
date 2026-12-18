@@ -42,7 +42,7 @@
     header {
       background: #121822;
       border-bottom: 1px solid var(--border);
-      padding: 16px 28px;
+      padding: 14px 28px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -73,12 +73,26 @@
       font-weight: 700;
     }
 
+    .header-center-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 2px;
+    }
+
     .header-center {
       color: var(--yellow);
       font-size: 1.45rem;
       font-weight: 800;
       letter-spacing: 0.02em;
       text-align: center;
+    }
+
+    .header-subnote {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      letter-spacing: 0.01em;
     }
 
     .header-actions {
@@ -351,7 +365,7 @@
     .study-workspace {
       display: none;
       flex: 1;
-      min-height: calc(100vh - 65px);
+      min-height: calc(100vh - 76px);
     }
 
     .study-workspace.active {
@@ -365,9 +379,9 @@
       border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      height: calc(100vh - 65px);
+      height: calc(100vh - 76px);
       position: sticky;
-      top: 65px;
+      top: 76px;
     }
 
     .drawer-header {
@@ -684,11 +698,16 @@
       .brand h1 {
         font-size: 0.88rem;
       }
-      .header-center {
+      .header-center-wrap {
         order: 3;
         width: 100%;
-        font-size: 0.98rem;
         margin-top: 2px;
+      }
+      .header-center {
+        font-size: 0.98rem;
+      }
+      .header-subnote {
+        font-size: 0.64rem;
       }
       .btn-home, .btn-util {
         padding: 5px 8px;
@@ -805,7 +824,10 @@
       <h1>Organização por disciplina</h1>
     </div>
 
-    <div class="header-center">Painel de estudos para Polícia Federal</div>
+    <div class="header-center-wrap">
+      <div class="header-center">Painel de estudos para Polícia Federal</div>
+      <div class="header-subnote">Baseado na prova de 2025</div>
+    </div>
 
     <div class="header-actions">
       <div class="progress-pill">Progresso Geral: <strong id="global-progress">0%</strong></div>
@@ -819,13 +841,13 @@
   <main class="home-container" id="home-view">
     <div class="section-header">
       <h2>Matérias em Foco</h2>
-      <span class="section-hint">No celular: role livremente ou segure ~0,35s para arrastar</span>
+      <span class="section-hint">Segure para arrastar entre Foco e Espera</span>
     </div>
     <div class="blocks-grid" id="focus-grid" data-zone="focus"></div>
 
     <div class="section-header">
       <h2>Matérias em Espera</h2>
-      <span class="section-hint">Segure ~0,35s para arrastar ou toque em Foco para iniciar</span>
+      <span class="section-hint">Segure para arrastar para Foco ou Espera</span>
     </div>
     <div class="blocks-grid" id="waiting-grid" data-zone="waiting"></div>
   </main>
@@ -838,7 +860,7 @@
           <span id="drawer-count">0 assuntos</span>
           <span id="drawer-done">0 concluídos</span>
         </div>
-        <div class="drawer-subhint">No celular: role livremente ou segure ~0,35s para reordenar</div>
+        <div class="drawer-subhint">Segure para arrastar e reordenar os assuntos</div>
       </div>
       <div class="topics-list" id="topics-list"></div>
     </aside>
@@ -889,11 +911,19 @@
         assuntos: [
           {
             uid: "port-fonologia",
-            titulo: "Fonologia: Fonemas, Encontros Vocálicos e Dígrafos",
+            titulo: "Fonologia, Acentuação Gráfica e Emprego do Hífen",
             pdfsBrutos: [
               {
-                label: "Abrir PDF Bruto — Fonologia",
+                label: "PDF 1 — Fonologia: Fonemas, Encontros Vocálicos e Dígrafos",
                 url: "https://drive.google.com/file/d/1XpJH3InX6LQhVaLLnA2VZYy38-HCKMti/view?usp=drive_link"
+              },
+              {
+                label: "PDF 2 — Acentuação Gráfica",
+                url: "https://drive.google.com/file/d/125F7VNL5XVvAiyVBHsTgHmeAHRoJcVg3/view?usp=drive_link"
+              },
+              {
+                label: "PDF 3 — Emprego do Hífen",
+                url: "https://drive.google.com/file/d/1MMJSyqwIKWYiHSol3KLE8hWyGrHRVW-u/view?usp=drive_link"
               }
             ],
             cadernoDigital: "https://drive.google.com/file/d/1Rx8LAB5TEUQIAwzAzSrfquNLj5xFPdsH/view?usp=drive_link"
