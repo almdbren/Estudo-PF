@@ -340,6 +340,7 @@
       display: flex;
       gap: 6px;
       margin-top: 6px;
+      flex-wrap: wrap;
     }
 
     .mini-pill {
@@ -417,6 +418,12 @@
       line-height: 1.45;
     }
 
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
     .btn-material {
       display: inline-flex;
       align-items: center;
@@ -430,6 +437,7 @@
       transition: 0.2s;
       cursor: pointer;
       border: none;
+      text-align: center;
     }
 
     .btn-pdf {
@@ -561,7 +569,7 @@
         assuntos: [
           {
             titulo: "Sistemas Operacionais — Windows e Linux",
-            pdfBruto: "",
+            pdfsBrutos: [],
             cadernoDigital: ""
           }
         ]
@@ -571,32 +579,79 @@
         nome: "Contabilidade Geral",
         prioridade: true,
         peso: "Prioridade 2",
-        descricao: "Pronto para receber os assuntos que você for estudando.",
-        assuntos: []
+        descricao: "Assuntos adicionados conforme o seu ritmo de estudo.",
+        assuntos: [
+          {
+            titulo: "Conceito, Objeto, Objetivos e Campo de Aplicação da Contabilidade",
+            pdfsBrutos: [
+              {
+                label: "Abrir PDF Bruto — Conceito, Objeto e Campo de Aplicação",
+                url: "https://drive.google.com/file/d/1lJASeg4uhCeGJdwuTRNxUxXNouVS2P3r/view?usp=drive_link"
+              }
+            ],
+            cadernoDigital: "https://drive.google.com/file/d/1FKgG829_IaF-QhHOGeWpTwQKsEdzXFwG/view?usp=drive_link"
+          }
+        ]
       },
       {
         id: "portugues",
         nome: "Língua Portuguesa",
         prioridade: true,
         peso: "Prioridade 3",
-        descricao: "Pronto para receber os assuntos que você for estudando.",
-        assuntos: []
+        descricao: "Assuntos adicionados conforme o seu ritmo de estudo.",
+        assuntos: [
+          {
+            titulo: "Fonologia: Fonemas, Encontros Vocálicos e Dígrafos",
+            pdfsBrutos: [
+              {
+                label: "Abrir PDF Bruto — Fonologia",
+                url: "https://drive.google.com/file/d/1XpJH3InX6LQhVaLLnA2VZYy38-HCKMti/view?usp=drive_link"
+              }
+            ],
+            cadernoDigital: "https://drive.google.com/file/d/1Rx8LAB5TEUQIAwzAzSrfquNLj5xFPdsH/view?usp=drive_link"
+          }
+        ]
       },
       {
         id: "rlm",
         nome: "Raciocínio Lógico",
         prioridade: true,
         peso: "Prioridade 4",
-        descricao: "Pronto para receber os assuntos que você for estudando.",
-        assuntos: []
+        descricao: "Assuntos adicionados conforme o seu ritmo de estudo.",
+        assuntos: [
+          {
+            titulo: "Sentenças, Proposições, Conectivos Lógicos e Tabelas-Verdade",
+            pdfsBrutos: [],
+            cadernoDigital: "https://drive.google.com/file/d/1J1UGOFhVL_59okxRNQuFGDHBuE4B8WWU/view?usp=drive_link"
+          }
+        ]
       },
       {
         id: "estatistica",
         nome: "Estatística",
         prioridade: true,
         peso: "Prioridade 5",
-        descricao: "Pronto para receber os assuntos que você for estudando.",
-        assuntos: []
+        descricao: "Assuntos adicionados conforme o seu ritmo de estudo.",
+        assuntos: [
+          {
+            titulo: "Média, Moda, Mediana, Quartis e Boxplot",
+            pdfsBrutos: [
+              {
+                label: "PDF 1 — Média Aritmética",
+                url: "https://drive.google.com/file/d/1UUoO4i05klFNZyBG1kpyM45eVjy3hUX0/view?usp=drive_link"
+              },
+              {
+                label: "PDF 2 — Moda",
+                url: "https://drive.google.com/file/d/15ErcZBZRGjvVXOEzzSmFklfoY249CRaT/view?usp=drive_link"
+              },
+              {
+                label: "PDF 3 — Mediana, Quartis e Boxplot",
+                url: "https://drive.google.com/file/d/1AyJfwnNZjPRkRQ2EfpT6gSfCx-TGvZlT/view?usp=drive_link"
+              }
+            ],
+            cadernoDigital: "https://drive.google.com/file/d/1nNSc_vFZyXIihnnYn3Fd7SAF23Xulz5k/view?usp=drive_link"
+          }
+        ]
       },
       {
         id: "constitucional",
@@ -766,7 +821,8 @@
           renderTopicDetail();
         };
 
-        const hasPdf = topic.pdfBruto && topic.pdfBruto.trim() !== "";
+        const pdfList = topic.pdfsBrutos || [];
+        const hasPdf = pdfList.length > 0;
         const hasNote = topic.cadernoDigital && topic.cadernoDigital.trim() !== "";
 
         item.innerHTML = `
@@ -775,7 +831,7 @@
             <span class="topic-title">${topic.titulo}</span>
             <div class="topic-badges">
               <span class="mini-pill ${hasPdf ? "pill-pdf-ready" : "pill-empty"}">
-                ${hasPdf ? "PDF Bruto" : "Sem PDF"}
+                ${hasPdf ? (pdfList.length > 1 ? `${pdfList.length} PDFs Brutos` : "PDF Bruto") : "Sem PDF"}
               </span>
               <span class="mini-pill ${hasNote ? "pill-note-ready" : "pill-empty"}">
                 ${hasNote ? "Caderno" : "Sem Caderno"}
@@ -815,9 +871,15 @@
 
       const topic = subject.assuntos[currentTopicIndex];
       const key = `${subject.id}-${currentTopicIndex}`;
-      const hasPdf = topic.pdfBruto && topic.pdfBruto.trim() !== "";
+      const pdfList = topic.pdfsBrutos || [];
       const hasNote = topic.cadernoDigital && topic.cadernoDigital.trim() !== "";
       const savedNote = userState.notes[key] || "";
+
+      const pdfButtonsHtml = pdfList.length > 0
+        ? `<div class="btn-stack">
+            ${pdfList.map(p => `<a href="${p.url}" target="_blank" rel="noopener" class="btn-material btn-pdf">${p.label}</a>`).join("")}
+          </div>`
+        : `<button class="btn-material btn-disabled" disabled>Sem link ainda</button>`;
 
       viewer.innerHTML = `
         <div class="topic-detail-card">
@@ -830,11 +892,7 @@
                 <h4>PDF Bruto</h4>
                 <p>Material completo para consulta teórica.</p>
               </div>
-              ${
-                hasPdf
-                  ? `<a href="${topic.pdfBruto}" target="_blank" rel="noopener" class="btn-material btn-pdf">Abrir PDF Bruto</a>`
-                  : `<button class="btn-material btn-disabled" disabled>Sem link ainda</button>`
-              }
+              ${pdfButtonsHtml}
             </div>
 
             <div class="material-box">
