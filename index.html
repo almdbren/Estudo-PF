@@ -857,10 +857,10 @@
       <div class="drawer-header">
         <select id="subject-switcher" onchange="selectSubject(this.value)"></select>
         <div class="drawer-meta">
-          <span id="drawer-count">0 assuntos</span>
+          <span id="drawer-count">0 módulos</span>
           <span id="drawer-done">0 concluídos</span>
         </div>
-        <div class="drawer-subhint">Segure para arrastar e reordenar os assuntos</div>
+        <div class="drawer-subhint">Segure para arrastar e reordenar os módulos</div>
       </div>
       <div class="topics-list" id="topics-list"></div>
     </aside>
@@ -878,8 +878,13 @@
         assuntos: [
           {
             uid: "inf-so",
-            titulo: "Sistemas Operacionais — Windows e Linux",
-            pdfsBrutos: [],
+            titulo: "Módulo 1 — Sistemas Operacionais: Conceitos, Arquitetura e Funcionamento",
+            pdfsBrutos: [
+              {
+                label: "Abrir PDF Bruto — Sistemas Operacionais",
+                url: "https://drive.google.com/file/d/1Bwqg7XnGvEVBCjLvdYVTwgNW9SMyeICv/view?usp=drive_link"
+              }
+            ],
             cadernoDigital: ""
           }
         ]
@@ -892,14 +897,25 @@
         assuntos: [
           {
             uid: "cont-base",
-            titulo: "Conceito, Objeto, Objetivos, Finalidade, Usuários, Campo de Aplicação, Classificação e Base Legal",
+            titulo: "Módulo 1 — Conceito, Objeto, Objetivos, Finalidade, Usuários, Campo de Aplicação, Classificação e Base Legal",
             pdfsBrutos: [
               {
-                label: "Abrir PDF Bruto — Contabilidade Geral",
+                label: "Abrir PDF Bruto — Contabilidade Geral (Módulo 1)",
                 url: "https://drive.google.com/file/d/1lJASeg4uhCeGJdwuTRNxUxXNouVS2P3r/view?usp=drive_link"
               }
             ],
             cadernoDigital: "https://drive.google.com/file/d/1FKgG829_IaF-QhHOGeWpTwQKsEdzXFwG/view?usp=drive_link"
+          },
+          {
+            uid: "cont-patrimonio",
+            titulo: "Módulo 2 — Componentes do Patrimônio, Equações Patrimoniais e Conceitos do CPC 00 R2",
+            pdfsBrutos: [
+              {
+                label: "Abrir PDF Bruto — Patrimônio, Equações e CPC 00 R2",
+                url: "https://drive.google.com/file/d/1tO6LnSeW7D8vCLVJ9sXmjbt2GoX2cPKl/view?usp=drive_link"
+              }
+            ],
+            cadernoDigital: ""
           }
         ]
       },
@@ -911,7 +927,7 @@
         assuntos: [
           {
             uid: "port-fonologia",
-            titulo: "Fonologia, Acentuação Gráfica e Emprego do Hífen",
+            titulo: "Módulo 1 — Fonologia, Acentuação Gráfica e Emprego do Hífen",
             pdfsBrutos: [
               {
                 label: "PDF 1 — Fonologia: Fonemas, Encontros Vocálicos e Dígrafos",
@@ -938,7 +954,7 @@
         assuntos: [
           {
             uid: "rlm-logica",
-            titulo: "Sentenças, Proposições, Conectivos Lógicos e Tabelas-Verdade",
+            titulo: "Módulo 1 — Sentenças, Proposições, Conectivos Lógicos e Tabelas-Verdade",
             pdfsBrutos: [],
             cadernoDigital: "https://drive.google.com/file/d/1J1UGOFhVL_59okxRNQuFGDHBuE4B8WWU/view?usp=drive_link"
           }
@@ -952,7 +968,7 @@
         assuntos: [
           {
             uid: "est-medidas",
-            titulo: "Média, Moda, Mediana, Quartis e Boxplot",
+            titulo: "Módulo 1 — Média, Moda, Mediana, Quartis e Boxplot",
             pdfsBrutos: [
               {
                 label: "PDF 1 — Média Aritmética",
@@ -1505,8 +1521,8 @@
       };
 
       const countLabel = total === 0
-        ? "0 assuntos"
-        : `${done}/${total} ${total === 1 ? "assunto" : "assuntos"}`;
+        ? "0 módulos"
+        : `${done}/${total} ${total === 1 ? "módulo" : "módulos"}`;
 
       card.innerHTML = `
         <div>
@@ -1612,10 +1628,10 @@
       if (!orderedTopics.length) {
         listEl.innerHTML = `
           <div class="empty-topics">
-            Nenhum assunto cadastrado em <strong>${subject.nome}</strong> ainda. Envie o material aqui no chat quando quiser incluir o primeiro assunto.
+            Nenhum módulo cadastrado em <strong>${subject.nome}</strong> ainda. Envie o material aqui no chat quando quiser incluir o primeiro módulo.
           </div>
         `;
-        document.getElementById("drawer-count").textContent = "0 assuntos";
+        document.getElementById("drawer-count").textContent = "0 módulos";
         document.getElementById("drawer-done").textContent = "0 concluídos";
         return;
       }
@@ -1658,7 +1674,7 @@
 
         item.innerHTML = `
           <span class="topic-drag-handle" title="Segure para reordenar">⋮⋮</span>
-          <input type="checkbox" class="topic-check" ${isDone ? "checked" : ""} onchange="toggleDone('${topic.uid}')" title="Marcar assunto como estudado" />
+          <input type="checkbox" class="topic-check" ${isDone ? "checked" : ""} onchange="toggleDone('${topic.uid}')" title="Marcar módulo como estudado" />
           <div class="topic-info">
             <span class="topic-title">${topic.titulo}</span>
             <div class="topic-badges">
@@ -1672,8 +1688,8 @@
         listEl.appendChild(item);
       });
 
-      document.getElementById("drawer-count").textContent = `${orderedTopics.length} assuntos`;
-      document.getElementById("drawer-done").textContent = `${doneCount} concluídos`;
+      document.getElementById("drawer-count").textContent = `${orderedTopics.length} ${orderedTopics.length === 1 ? "módulo" : "módulos"}`;
+      document.getElementById("drawer-done").textContent = `${doneCount} ${doneCount === 1 ? "concluído" : "concluídos"}`;
     }
 
     function toggleDone(uid) {
@@ -1691,9 +1707,9 @@
         viewer.innerHTML = `
           <div class="topic-detail-card">
             <div class="detail-breadcrumb">${subject.nome} • ${subject.questoesEdital} questões</div>
-            <h2 class="detail-title">Disciplina sem assuntos cadastrados</h2>
+            <h2 class="detail-title">Disciplina sem módulos cadastrados</h2>
             <p style="color: var(--text-secondary); line-height: 1.5;">
-              Envie aqui no chat o PDF ou o assunto desta disciplina para adicionarmos à lista de estudos.
+              Envie aqui no chat o PDF ou o módulo desta disciplina para adicionarmos à lista de estudos.
             </p>
           </div>
         `;
@@ -1741,7 +1757,7 @@
           </div>
 
           <div class="notes-area">
-            <label for="quick-note">Anotações rápidas deste assunto (salvo neste navegador):</label>
+            <label for="quick-note">Anotações rápidas deste módulo (salvo neste navegador):</label>
             <textarea id="quick-note" placeholder="Escreva aqui pontos importantes ou revisões..." oninput="saveQuickNote('${topic.uid}', this.value)">${savedNote}</textarea>
           </div>
         </div>
